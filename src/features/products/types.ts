@@ -95,7 +95,7 @@ export type Product = {
   status: ProductStatus;
   isFeatured: boolean;
   /**
-   * 取り寄せ品 (ordered in on request): the storefront shows that label in place
+   * 取り寄せ品 — used by the shop to mean "price by negotiation": the storefront shows that label in place
    * of the price, and the item cannot be added to the cart — the customer
    * contacts the shop instead.
    */

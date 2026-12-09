@@ -218,11 +218,14 @@ const ja = {
   badgeFeatured: "人気",
   badgeOutOfStock: "在庫切れ",
   badgeNotForSale: "未販売",
+  /** Shown instead of the price when the admin ticked 取り寄せ品 (price by negotiation). */
   badgeOnRequest: "取り寄せ品",
-  onRequestAsk: "納期はお問い合わせください",
-  onRequestNote: "こちらは取り寄せ品です。価格・納期はお気軽にお問い合わせください。",
+  onRequestNote: "こちらの商品の価格はご相談にて承ります。お気軽にお問い合わせください。",
   restockLeadRange: "入荷まで約{min}〜{max}ヶ月",
   restockLeadSingle: "入荷まで約{months}ヶ月",
+  // The product page has room for the full sentence the shop uses; cards keep the short form above.
+  restockLeadRangeLong: "代理店に在庫なしの場合は受注後{min}ヶ月~{max}ヶ月",
+  restockLeadSingleLong: "代理店に在庫なしの場合は受注後{months}ヶ月",
   restockContactNote: "入荷のご予約・ご相談はお気軽にお問い合わせください。",
   contactByPhone: "電話で問い合わせる",
   contactByFacebook: "Facebookでメッセージを送る",

@@ -36,10 +36,11 @@ function truncateShortDescription(value: string): string {
  * the backend does not carry a standing discount percentage, so the badge only
  * appears when a real markdown exists.
  *
- * A 取り寄せ品 product has no price to show: that label takes the price slot,
- * and the status line above the name — which would otherwise repeat the same
- * word — carries the restock estimate instead. So the card says each thing
- * once: *what it is* where the price was, *when it comes* where stock was.
+ * When the admin ticked 取り寄せ品 the price is not shown: that label takes the
+ * price slot. A ¥0 price without the tick is shown as ¥0, like any price.
+ * The restock estimate is about stock, not price, so it only appears on a
+ * sold-out card, beside 在庫切れ — whether or not the product is 取り寄せ品.
+ * Sold-out cards stay in the grid, just without the quick-add key.
  */
 export function ProductCard({
   product,
@@ -61,7 +62,7 @@ export function ProductCard({
     range: t.restockLeadRange,
     single: t.restockLeadSingle,
   });
-  const status = cardStatus({ onRequest, outOfStock, leadText, t });
+  const status = cardStatus({ outOfStock, leadText, t });
   // 取り寄せ品 and sold-out items cannot go in the cart; the card stays a plain link.
   const canQuickAdd = !onRequest && !outOfStock;
   const price = displayPrice(product);
@@ -195,29 +196,18 @@ export function ProductCard({
 }
 
 /**
- * The small status line above the name. Three cases, most specific first:
- * 取り寄せ品 shows *when* it can arrive (the label itself sits in the price
- * slot), sold out shows the fact plus the estimate when there is one, and
- * everything else is simply in stock.
+ * The small status line above the name: sold out shows the fact plus the
+ * restock estimate when the admin entered one; everything else is in stock.
  */
 function cardStatus({
-  onRequest,
   outOfStock,
   leadText,
   t,
 }: {
-  onRequest: boolean;
   outOfStock: boolean;
   leadText: string | null;
   t: Dictionary;
 }): { parts: string[]; textClass: string; dotClass: string } {
-  if (onRequest) {
-    return {
-      parts: [leadText ?? t.onRequestAsk],
-      textClass: "text-ink-muted",
-      dotClass: "bg-accent",
-    };
-  }
   if (outOfStock) {
     return {
       parts: leadText ? [t.badgeOutOfStock, leadText] : [t.badgeOutOfStock],

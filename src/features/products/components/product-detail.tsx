@@ -95,8 +95,8 @@ export function ProductDetail({
   const onRequest = product.isPriceOnRequest;
   const discount = selectedVariant && !onRequest ? variantDiscountPercent(selectedVariant) : 0;
   const leadText = restockLeadText(product, {
-    range: t.restockLeadRange,
-    single: t.restockLeadSingle,
+    range: t.restockLeadRangeLong,
+    single: t.restockLeadSingleLong,
   });
   const notForSale = Boolean(selectedVariant && !selectedVariant.isActive);
   const outOfStock = product.status !== "active" || !notForSale && !isVariantInStock(selectedVariant);
@@ -256,13 +256,18 @@ export function ProductDetail({
                   </span>
                 </>
               ) : null}
-              {/* The estimate only matters while the item cannot be taken home today. */}
-              {leadText && (onRequest || outOfStock) ? (
-                <span className="rounded-md bg-mist px-2.5 py-1 text-xs font-bold text-ink-muted">
-                  {leadText}
-                </span>
-              ) : null}
             </div>
+          ) : null}
+
+          {/* Its own line, independent of the price line above: the price (or
+              取り寄せ品) answers "how much", this answers "how long" — and only
+              while the item is sold out. Both appear together when a product is
+              both unpriced and sold out. */}
+          {selectedVariant && leadText && outOfStock && !notForSale ? (
+            <p className="-mt-2 mb-5 flex items-start gap-2 rounded-lg bg-mist px-3.5 py-2.5 text-[13px] leading-relaxed font-semibold text-ink-body">
+              <span className="mt-[0.45em] size-1.5 flex-none rounded-full bg-accent" aria-hidden />
+              {leadText}
+            </p>
           ) : null}
 
           <VariantMeta variant={selectedVariant} />
@@ -277,7 +282,7 @@ export function ProductDetail({
             <VariantPicker
               product={product}
               selectedVariant={selectedVariant}
-              hidePrices={onRequest}
+              hidePrices={product.isPriceOnRequest}
               onSelect={(variantId) => {
                 setSelectedVariantId(variantId);
               }}
@@ -288,7 +293,11 @@ export function ProductDetail({
             <BundlePanel variant={selectedVariant} />
           ) : null}
 
-          {onRequest ? null : (
+          {/* No add-to-cart at all when it cannot be bought online — 取り寄せ品 or
+              sold out: the contact block below takes its place instead of a
+              disabled button. A variant switched off for sale keeps the
+              disabled button, which says so. */}
+          {onRequest || (outOfStock && !notForSale) ? null : (
             <div className="mb-6 flex items-center gap-4">
               <QuantityStepper
                 value={quantity}
@@ -475,7 +484,7 @@ function VariantPicker({
   product: Product;
   selectedVariant: ProductVariant | null;
   onSelect: (variantId: string) => void;
-  /** 取り寄せ品: per-variant prices are not shown either. */
+  /** 取り寄せ品 ticked: no variant shows its price either. */
   hidePrices: boolean;
 }) {
   const { t } = useI18n();
@@ -524,7 +533,11 @@ function VariantPicker({
                   </span>
                 ) : null}
               </span>
-              {hidePrices ? null : (
+              {hidePrices ? (
+                <span className="mt-auto block pt-2 text-[12.5px] font-black text-ink-strong sm:text-[13px]">
+                  {t.badgeOnRequest}
+                </span>
+              ) : (
                 <span className="mt-auto pt-2">
                   <span className="block text-[12.5px] font-black text-accent tabular-nums sm:text-[13px]">
                     {formatPrice(variant.price)}
