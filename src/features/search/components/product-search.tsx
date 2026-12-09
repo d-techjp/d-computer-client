@@ -119,7 +119,9 @@ export function ProductSearch() {
                             soldOut ? "text-ink-faint" : "text-accent",
                           )}
                         >
-                          {formatPrice(displayPrice(product))}
+                          {product.isPriceOnRequest
+                            ? t.badgeOnRequest
+                            : formatPrice(displayPrice(product))}
                         </span>
                         {soldOut ? (
                           <span className="rounded bg-mist px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-subtle">

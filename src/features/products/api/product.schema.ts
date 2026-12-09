@@ -114,6 +114,11 @@ export const productSchema = z.object({
   stock: z.number().optional().default(0),
   status: productStatusSchema,
   isFeatured: z.boolean(),
+  // Defaults keep the storefront working against a backend that predates these
+  // fields: a missing flag is an ordinary priced product with no restock estimate.
+  isPriceOnRequest: z.boolean().optional().default(false),
+  restockLeadMinMonths: z.number().nullable().optional().default(null),
+  restockLeadMaxMonths: z.number().nullable().optional().default(null),
   viewCount: z.number(),
   soldCount: z.number().optional().default(0),
   specifications: specificationsSchema,

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ProductDetail } from "@/features/products/components/product-detail";
+import { shopPhones } from "@/features/layout/lib/shop-phones";
 import { productImage, specRows } from "@/features/products/types";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProduct, getProductDescription } from "@/server/services/product.service";
+import { getSiteSettings } from "@/server/services/site-settings.service";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -39,7 +41,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
 
-  const [t, product] = await Promise.all([getDictionary(), getProduct(slug)]);
+  const [t, product, siteSettings] = await Promise.all([
+    getDictionary(),
+    getProduct(slug),
+    getSiteSettings(),
+  ]);
 
   // Renders the nearest not-found.tsx instead of crashing on `product.name`.
   if (!product) notFound();
@@ -69,6 +75,7 @@ export default async function ProductPage({ params }: PageProps) {
             showLess: t.specShowLess,
           }}
           badges={t.sideBadges.map((badge) => badge.title)}
+          phones={shopPhones(siteSettings)}
         />
 
         {description ? (

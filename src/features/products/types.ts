@@ -94,6 +94,15 @@ export type Product = {
   totalStock: number;
   status: ProductStatus;
   isFeatured: boolean;
+  /**
+   * 取り寄せ品 (ordered in on request): the storefront shows that label in place
+   * of the price, and the item cannot be added to the cart — the customer
+   * contacts the shop instead.
+   */
+  isPriceOnRequest: boolean;
+  /** "Back in about min–max months". Either end may be missing; both null = no estimate. */
+  restockLeadMinMonths: number | null;
+  restockLeadMaxMonths: number | null;
   viewCount: number;
   soldCount: number;
   specifications: ProductSpecification[] | null;
@@ -152,6 +161,31 @@ export function isInStock(product: Pick<Product, "status" | "totalStock" | "vari
     product.status === "active" &&
     (variant ? isVariantInStock(variant) : product.totalStock > 0)
   );
+}
+
+/**
+ * The restock estimate as a month range, or `null` when the admin entered
+ * nothing. One filled end, or two equal ends, collapse to a single figure so
+ * the label never reads "約3〜3ヶ月".
+ */
+export function restockLead(
+  product: Pick<Product, "restockLeadMinMonths" | "restockLeadMaxMonths">,
+): { min: number; max: number } | null {
+  const { restockLeadMinMonths: min, restockLeadMaxMonths: max } = product;
+  if (min === null && max === null) return null;
+  return { min: min ?? (max as number), max: max ?? (min as number) };
+}
+
+/** `templates` come from the dictionary: `{min}`/`{max}` for a range, `{months}` for one figure. */
+export function restockLeadText(
+  product: Pick<Product, "restockLeadMinMonths" | "restockLeadMaxMonths">,
+  templates: { range: string; single: string },
+): string | null {
+  const lead = restockLead(product);
+  if (!lead) return null;
+  return lead.min === lead.max
+    ? templates.single.replace("{months}", String(lead.max))
+    : templates.range.replace("{min}", String(lead.min)).replace("{max}", String(lead.max));
 }
 
 /** `0` when there is nothing to strike through, or the compare price is not actually higher. */

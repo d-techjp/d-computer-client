@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/ui/icons";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PhoneIcon } from "@/components/ui/icons";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { BADGE_ICONS } from "@/config/glyphs";
 import { useAddToCartFeedback } from "@/features/cart/hooks/use-add-to-cart-feedback";
 import { useCartActions, useCartBusy } from "@/features/cart/store/cart.store";
+import type { ShopPhone } from "@/features/layout/lib/shop-phones";
 import { useI18n } from "@/i18n/i18n-provider";
 import { formatPrice } from "@/lib/format/currency";
 import { cn } from "@/lib/utils/cn";
@@ -19,6 +20,7 @@ import {
   isVariantInStock,
   productGalleryImages,
   productImage,
+  restockLeadText,
   variantDiscountPercent,
   variantImages,
   type Product,
@@ -37,6 +39,8 @@ type ProductDetailProps = {
     showLess: string;
   };
   badges: string[];
+  /** Shop numbers for the contact block of 取り寄せ品 and sold-out products. */
+  phones: ShopPhone[];
 };
 
 export function ProductDetail({
@@ -44,6 +48,7 @@ export function ProductDetail({
   specs,
   specLabels,
   badges,
+  phones,
 }: ProductDetailProps) {
   const { t } = useI18n();
   const initialVariant = defaultVariant(product);
@@ -82,7 +87,12 @@ export function ProductDetail({
   const cartBusy = useCartBusy();
   const runAdd = useAddToCartFeedback();
 
-  const discount = selectedVariant ? variantDiscountPercent(selectedVariant) : 0;
+  const onRequest = product.isPriceOnRequest;
+  const discount = selectedVariant && !onRequest ? variantDiscountPercent(selectedVariant) : 0;
+  const leadText = restockLeadText(product, {
+    range: t.restockLeadRange,
+    single: t.restockLeadSingle,
+  });
   const notForSale = Boolean(selectedVariant && !selectedVariant.isActive);
   const outOfStock = product.status !== "active" || !notForSale && !isVariantInStock(selectedVariant);
   const purchaseDisabled = notForSale || outOfStock || !selectedVariant;
@@ -145,6 +155,10 @@ export function ProductDetail({
             {notForSale ? (
               <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
                 {t.badgeNotForSale}
+              </span>
+            ) : onRequest ? (
+              <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
+                {t.badgeOnRequest}
               </span>
             ) : outOfStock ? (
               <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
@@ -217,9 +231,15 @@ export function ProductDetail({
 
           {selectedVariant ? (
             <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-              <span className="text-[22px] font-black text-accent tabular-nums md:text-[26px]">
-                {formatPrice(selectedVariant.price)}
-              </span>
+              {onRequest ? (
+                <span className="text-[22px] font-black text-ink-strong md:text-[26px]">
+                  {t.badgeOnRequest}
+                </span>
+              ) : (
+                <span className="text-[22px] font-black text-accent tabular-nums md:text-[26px]">
+                  {formatPrice(selectedVariant.price)}
+                </span>
+              )}
               {discount > 0 && selectedVariant.compareAtPrice ? (
                 <>
                   <span className="text-[15px] font-semibold text-ink-faint line-through tabular-nums">
@@ -229,6 +249,12 @@ export function ProductDetail({
                     -{discount}%
                   </span>
                 </>
+              ) : null}
+              {/* The estimate only matters while the item cannot be taken home today. */}
+              {leadText && (onRequest || outOfStock) ? (
+                <span className="rounded-md bg-mist px-2.5 py-1 text-xs font-bold text-ink-muted">
+                  {leadText}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -245,6 +271,7 @@ export function ProductDetail({
             <VariantPicker
               product={product}
               selectedVariant={selectedVariant}
+              hidePrices={onRequest}
               onSelect={(variantId) => {
                 setSelectedVariantId(variantId);
               }}
@@ -255,23 +282,33 @@ export function ProductDetail({
             <BundlePanel variant={selectedVariant} />
           ) : null}
 
-          <div className="mb-6 flex items-center gap-4">
-            <QuantityStepper
-              value={quantity}
-              onIncrement={() => setQuantity((value) => value + 1)}
-              onDecrement={() => setQuantity((value) => Math.max(1, value - 1))}
-              max={99}
-              disabled={cartBusy}
-              labels={{ increase: t.cartIncrease, decrease: t.cartDecrease }}
+          {onRequest ? null : (
+            <div className="mb-6 flex items-center gap-4">
+              <QuantityStepper
+                value={quantity}
+                onIncrement={() => setQuantity((value) => value + 1)}
+                onDecrement={() => setQuantity((value) => Math.max(1, value - 1))}
+                max={99}
+                disabled={cartBusy}
+                labels={{ increase: t.cartIncrease, decrease: t.cartDecrease }}
+              />
+              <Button
+                onClick={() => void handleAdd()}
+                disabled={purchaseDisabled || cartBusy}
+                className="flex-1"
+              >
+                {notForSale ? t.badgeNotForSale : outOfStock ? t.badgeOutOfStock : t.detailAddToCart}
+              </Button>
+            </div>
+          )}
+
+          {(onRequest || (outOfStock && !notForSale)) && phones.length > 0 ? (
+            <ContactBlock
+              phones={phones}
+              note={onRequest ? t.onRequestNote : t.restockContactNote}
+              primary={onRequest}
             />
-            <Button
-              onClick={() => void handleAdd()}
-              disabled={purchaseDisabled || cartBusy}
-              className="flex-1"
-            >
-              {notForSale ? t.badgeNotForSale : outOfStock ? t.badgeOutOfStock : t.detailAddToCart}
-            </Button>
-          </div>
+          ) : null}
 
           {specs.length > 0 ? <SpecTable rows={specs} labels={specLabels} /> : null}
 
@@ -426,10 +463,13 @@ function VariantPicker({
   product,
   selectedVariant,
   onSelect,
+  hidePrices,
 }: {
   product: Product;
   selectedVariant: ProductVariant | null;
   onSelect: (variantId: string) => void;
+  /** 取り寄せ品: per-variant prices are not shown either. */
+  hidePrices: boolean;
 }) {
   const { t } = useI18n();
 
@@ -477,16 +517,18 @@ function VariantPicker({
                   </span>
                 ) : null}
               </span>
-              <span className="mt-auto pt-2">
-                <span className="block text-[12.5px] font-black text-accent tabular-nums sm:text-[13px]">
-                  {formatPrice(variant.price)}
-                </span>
-                {variant.compareAtPrice && variant.compareAtPrice > variant.price ? (
-                  <span className="block text-[11px] font-semibold text-ink-faint line-through tabular-nums">
-                    {formatPrice(variant.compareAtPrice)}
+              {hidePrices ? null : (
+                <span className="mt-auto pt-2">
+                  <span className="block text-[12.5px] font-black text-accent tabular-nums sm:text-[13px]">
+                    {formatPrice(variant.price)}
                   </span>
-                ) : null}
-              </span>
+                  {variant.compareAtPrice && variant.compareAtPrice > variant.price ? (
+                    <span className="block text-[11px] font-semibold text-ink-faint line-through tabular-nums">
+                      {formatPrice(variant.compareAtPrice)}
+                    </span>
+                  ) : null}
+                </span>
+              )}
             </button>
           );
         })}
@@ -608,4 +650,41 @@ function ImagePreview({
 
 function uniqueImages(images: string[]): string[] {
   return Array.from(new Set(images));
+}
+
+/**
+ * How to reach the shop when the product cannot simply be put in the cart:
+ * 取り寄せ品 (this is then the page's main action) or sold out (a secondary one
+ * under the disabled cart button). The first number is the call button; every
+ * number is also written out, since a desktop visitor cannot tap `tel:`.
+ */
+function ContactBlock({
+  phones,
+  note,
+  primary,
+}: {
+  phones: ShopPhone[];
+  note: string;
+  primary: boolean;
+}) {
+  const { t } = useI18n();
+
+  return (
+    <div className="mb-6 rounded-xl border border-line-soft bg-mist-soft p-4">
+      <p className="mb-3 text-[13px] leading-relaxed text-ink-muted">{note}</p>
+      <a
+        href={phones[0]?.href}
+        className={cn(
+          buttonVariants({ variant: primary ? "primary" : "outline", size: "block" }),
+          "min-h-12",
+        )}
+      >
+        <PhoneIcon className="size-4 flex-none" />
+        {t.contactByPhone}
+      </a>
+      <p className="mt-3 text-center text-[12px] leading-5 text-ink-muted tabular-nums">
+        {phones.map((item) => `${t.phoneLabels[item.kind]} ${item.number}`).join(" / ")}
+      </p>
+    </div>
+  );
 }
