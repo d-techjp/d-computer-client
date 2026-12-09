@@ -59,6 +59,7 @@ export function CartMenu() {
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-label={t.cartTitle}
+          data-cart-fly-target="header"
           className="site-header__utility-action relative cursor-pointer max-lg:hidden"
         >
           <CartIcon />

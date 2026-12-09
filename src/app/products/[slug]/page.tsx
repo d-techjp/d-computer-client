@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ProductDetail } from "@/features/products/components/product-detail";
 import { shopPhones } from "@/features/layout/lib/shop-phones";
+import { findFacebookLink } from "@/features/layout/lib/social-links";
 import { productImage, specRows } from "@/features/products/types";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProduct, getProductDescription } from "@/server/services/product.service";
@@ -76,6 +77,7 @@ export default async function ProductPage({ params }: PageProps) {
           }}
           badges={t.sideBadges.map((badge) => badge.title)}
           phones={shopPhones(siteSettings)}
+          facebook={findFacebookLink(siteSettings.socialLinks)}
         />
 
         {description ? (

@@ -53,10 +53,44 @@
   --animate-slide-up: slide-up 0.25s ease-out both;
   /* The desktop cart drawer's entrance, mirroring the mobile sheet's slide-up. */
   --animate-slide-in-right: slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* …and its exit: back into the right edge, a touch faster than it came in. */
+  --animate-slide-out-right: slide-out-right 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  --animate-fade-out: fade-out 0.22s ease-in both;
   --animate-fade-in: fade-in 0.2s ease-out both;
   /* Hover-triggered surfaces (the category flyout) need to feel instant —
      the 0.7s entrance above is an on-scroll reveal and reads as lag here. */
   --animate-flyout: flyout 0.16s ease-out both;
+  /* Quick add-to-cart on product cards: a short rock of the cart on hover, and
+     a pop when the item lands (the only feedback on touch, where there is no hover). */
+  --animate-cart-wiggle: cart-wiggle 0.55s ease-in-out;
+  --animate-cart-pop: cart-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+  @keyframes cart-wiggle {
+    0%,
+    100% {
+      transform: rotate(0) translateY(0);
+    }
+    20% {
+      transform: rotate(-14deg) translateY(-1px);
+    }
+    45% {
+      transform: rotate(10deg) translateY(-2px);
+    }
+    70% {
+      transform: rotate(-5deg) translateY(-1px);
+    }
+  }
+
+  @keyframes cart-pop {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
 
   @keyframes flyout {
     from {
@@ -88,6 +122,24 @@
     }
     to {
       transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-out-right {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
     }
   }
 

@@ -8,7 +8,9 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PhoneIcon } from "@/compo
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { BADGE_ICONS } from "@/config/glyphs";
 import { useAddToCartFeedback } from "@/features/cart/hooks/use-add-to-cart-feedback";
+import { flyToCart } from "@/features/cart/lib/fly-to-cart";
 import { useCartActions, useCartBusy } from "@/features/cart/store/cart.store";
+import type { SocialLink } from "@/features/layout/api/site-settings.schema";
 import type { ShopPhone } from "@/features/layout/lib/shop-phones";
 import { useI18n } from "@/i18n/i18n-provider";
 import { formatPrice } from "@/lib/format/currency";
@@ -41,6 +43,8 @@ type ProductDetailProps = {
   badges: string[];
   /** Shop numbers for the contact block of 取り寄せ品 and sold-out products. */
   phones: ShopPhone[];
+  /** Second contact channel under the call button, when the shop has a Facebook page. */
+  facebook?: SocialLink;
 };
 
 export function ProductDetail({
@@ -49,6 +53,7 @@ export function ProductDetail({
   specLabels,
   badges,
   phones,
+  facebook,
 }: ProductDetailProps) {
   const { t } = useI18n();
   const initialVariant = defaultVariant(product);
@@ -100,6 +105,7 @@ export function ProductDetail({
 
   const handleAdd = async () => {
     if (!selectedVariant) return;
+    flyToCart(imageScrollerRef.current, { image: selectedImage, variantId: selectedVariant.id });
     await runAdd(product.name, selectedVariant.id, () =>
       addVariant(product, selectedVariant, quantity),
     );
@@ -302,9 +308,10 @@ export function ProductDetail({
             </div>
           )}
 
-          {(onRequest || (outOfStock && !notForSale)) && phones.length > 0 ? (
+          {(onRequest || (outOfStock && !notForSale)) && (phones.length > 0 || facebook) ? (
             <ContactBlock
               phones={phones}
+              facebook={facebook}
               note={onRequest ? t.onRequestNote : t.restockContactNote}
               primary={onRequest}
             />
@@ -660,10 +667,12 @@ function uniqueImages(images: string[]): string[] {
  */
 function ContactBlock({
   phones,
+  facebook,
   note,
   primary,
 }: {
   phones: ShopPhone[];
+  facebook?: SocialLink;
   note: string;
   primary: boolean;
 }) {
@@ -672,19 +681,41 @@ function ContactBlock({
   return (
     <div className="mb-6 rounded-xl border border-line-soft bg-mist-soft p-4">
       <p className="mb-3 text-[13px] leading-relaxed text-ink-muted">{note}</p>
-      <a
-        href={phones[0]?.href}
-        className={cn(
-          buttonVariants({ variant: primary ? "primary" : "outline", size: "block" }),
-          "min-h-12",
-        )}
-      >
-        <PhoneIcon className="size-4 flex-none" />
-        {t.contactByPhone}
-      </a>
-      <p className="mt-3 text-center text-[12px] leading-5 text-ink-muted tabular-nums">
-        {phones.map((item) => `${t.phoneLabels[item.kind]} ${item.number}`).join(" / ")}
-      </p>
+      {phones.length > 0 ? (
+        <>
+          <a
+            href={phones[0].href}
+            className={cn(
+              buttonVariants({ variant: primary ? "primary" : "outline", size: "block" }),
+              "min-h-12",
+            )}
+          >
+            <PhoneIcon className="size-4 flex-none" />
+            {t.contactByPhone}
+          </a>
+          <p className="mt-2 text-center text-[12px] leading-5 text-ink-muted tabular-nums">
+            {phones.map((item) => `${t.phoneLabels[item.kind]} ${item.number}`).join(" / ")}
+          </p>
+        </>
+      ) : null}
+      {facebook ? (
+        // A quieter second row under the call button: one obvious primary
+        // action, with Facebook for shoppers who would rather message.
+        <a
+          href={facebook.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-lg border border-line-soft bg-white px-4 py-2.5 text-[13px] font-bold text-ink-body transition-colors hover:border-[#1877f2] hover:text-[#1877f2]",
+            phones.length > 0 && "mt-3",
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- admin-managed logo URL, arbitrary domain */}
+          <img src={facebook.logoUrl} alt="" className="size-5 flex-none rounded-full object-cover" />
+          {t.contactByFacebook}
+          <span aria-hidden className="text-ink-faint">↗</span>
+        </a>
+      ) : null}
     </div>
   );
 }

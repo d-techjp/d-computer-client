@@ -41,7 +41,7 @@ export function CartBar() {
       aria-label={t.cartTitle}
       className="fixed inset-x-0 bottom-0 z-40 flex cursor-pointer items-center gap-3 border-t border-[#DDD8CD] bg-[#F7F5F0]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-left shadow-[0_-6px_18px_oklch(15%_0.01_260/0.08)] backdrop-blur lg:hidden"
     >
-      <span className="relative flex-none text-ink-strong">
+      <span data-cart-fly-target="bar" className="relative flex-none text-ink-strong">
         <CartIcon />
         {/* Suppressed until rehydration: the server cannot know the stored
             count, so a first paint would flash the wrong number and warn. */}

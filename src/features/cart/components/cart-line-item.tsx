@@ -53,7 +53,10 @@ export const CartLineItem = forwardRef<HTMLLIElement, CartLineItemProps>(functio
         highlighted && "bg-[#FFF8E8]",
       )}
     >
-      <span className="relative size-[54px] flex-none overflow-hidden rounded-[10px] bg-mist">
+      <span
+        data-cart-line-thumb={line.variantId}
+        className="relative size-[54px] flex-none overflow-hidden rounded-[10px] bg-mist"
+      >
         <Image
           src={line.image ?? "/logo-d-tech.png"}
           alt=""

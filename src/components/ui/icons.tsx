@@ -89,6 +89,24 @@ export function CartIcon(props: IconProps) {
   );
 }
 
+/** Cart with a "+" — the quick add-to-cart action, distinct from the plain cart icon that opens the cart. */
+export function CartPlusIcon(props: IconProps) {
+  return (
+    <svg width={20} height={20} {...base(props)}>
+      <path
+        d="M2.5 3.5h2l2.2 11.4a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.5l1.4-6"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M14 2.5v6M11 5.5h6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      <circle cx={9} cy={20.5} r={1.4} fill="currentColor" />
+      <circle cx={17} cy={20.5} r={1.4} fill="currentColor" />
+    </svg>
+  );
+}
+
 export function CheckIcon(props: IconProps) {
   return (
     <svg width={12} height={12} {...base(props)}>
