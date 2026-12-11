@@ -9,9 +9,8 @@
 const NAV_PATHS: readonly string[] = [
   "", // ホーム / Trang chủ
   "/products", // 製品一覧 / Sản phẩm
-  "", // カスタムPC
-  "", // ご利用ガイド
-  "", // サポート
+  "/how-to-buy", // ご利用ガイド
+  "/contact-us", // サポート
   "/articles", // ブログ
 ];
 
