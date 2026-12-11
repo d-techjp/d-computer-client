@@ -34,13 +34,14 @@ export function Topbar({ t, phones }: { t: Dictionary; phones: ShopPhone[] }) {
           </span>
           <span className="flex items-center gap-[18px]">
             <Link
-              href={"/"}
+              href="/contact-us"
               className="hidden transition-colors hover:text-[#A98520] sm:inline"
             >
               {t.contact}
             </Link>
+            {/* An admin-managed static page (`/[slug]`), not a route of its own. */}
             <Link
-              href={"/"}
+              href="/about-me"
               className="hidden transition-colors hover:text-[#A98520] sm:inline"
             >
               {t.about}

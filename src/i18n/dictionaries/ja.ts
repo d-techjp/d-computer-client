@@ -155,6 +155,9 @@ const ja = {
     credit_card: "クレジットカード",
     e_wallet: "電子ウォレット",
     stripe: "クレジットカード・電子決済",
+    // Counter sales only — never offered at checkout, but shown in order history.
+    stripe_terminal: "店頭カード決済",
+    cash: "店頭現金払い",
   },
   checkoutPayNow: "お支払いへ進む",
   checkoutRedirecting: "決済ページへ移動中...",
@@ -308,6 +311,32 @@ const ja = {
   authCaptchaPending: "セキュリティ確認を行っています…",
   authWelcome: "ようこそ、{name}さん",
   authLoggedOut: "ログアウトしました",
+  contactPage: {
+    title: "お問い合わせ",
+    intro:
+      "商品・ご注文・修理やカスタムPCのご相談など、お気軽にお問い合わせください。内容を確認のうえ、担当者よりメールでご連絡いたします。",
+    name: "お名前",
+    email: "メールアドレス",
+    emailHint: "ご返信はこちらのメールアドレス宛にお送りします。",
+    phone: "電話番号（任意）",
+    order: "最近のご注文（任意）",
+    orderMoreItems: "ほか{count}点",
+    orderHint:
+      "ご注文に関するお問い合わせの場合は、該当のご注文をお選びください。もう一度押すと選択を解除できます。",
+    subject: "件名",
+    message: "お問い合わせ内容",
+    submit: "送信する",
+    submitting: "送信中…",
+    sentTitle: "お問い合わせを送信しました",
+    sentBody: "内容を確認のうえ、担当者よりご連絡いたします。今しばらくお待ちください。",
+    errorInvalid: "入力内容をご確認ください。お問い合わせ内容は10文字以上でご入力ください。",
+    errorUnavailable:
+      "送信できませんでした。しばらくしてからもう一度お試しいただくか、お電話にてお問い合わせください。",
+    shopHeading: "お電話でのお問い合わせ",
+    facebookHeading: "Facebookでのお問い合わせ",
+    facebookNote: "Facebookページからメッセージでもお問い合わせいただけます。",
+    replyNote: "フォームからのお問い合わせには、担当者よりメールでご返信いたします。",
+  },
   authErrors: {
     captchaUnavailable: "セキュリティ確認を読み込めませんでした。広告ブロッカーを無効にするか、ページを再読み込みしてください。",
     invalidInput: "入力内容をご確認ください。",

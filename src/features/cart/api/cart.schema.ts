@@ -132,6 +132,41 @@ const orderItemSchema = z.object({
   total: z.number(),
 });
 
+/**
+ * How an order was paid, as the backend reports it. Wider than
+ * `paymentMethodSchema` (what checkout may *send*): orders rung up at the shop
+ * counter use `cash` and `stripe_terminal`, and they show in the shopper's
+ * order history like any other.
+ */
+export const orderPaymentMethodSchema = z.enum([
+  ...paymentMethodSchema.options,
+  "stripe_terminal",
+  "cash",
+]);
+
+/**
+ * The address stored on an order. Deliberately not `shippingAddressSchema`:
+ * that one validates what a shopper types at checkout, while a counter sale
+ * has no delivery address at all (`street` and `province` are empty strings).
+ * Reading must accept whatever was stored — one such order used to fail the
+ * whole order list.
+ */
+const orderAddressSchema = z.object({
+  fullName: z.string(),
+  phone: z.string(),
+  street: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ""),
+  ward: z.string().nullable().optional(),
+  district: z.string().nullable().optional(),
+  province: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ""),
+  note: z.string().nullable().optional(),
+});
+
 export const checkoutOrderSchema = z.object({
   id: z.string().uuid(),
   code: z.string(),
@@ -147,12 +182,12 @@ export const checkoutOrderSchema = z.object({
     "refunded",
   ]),
   paymentStatus: z.enum(["unpaid", "paid", "refunded", "failed"]),
-  paymentMethod: paymentMethodSchema,
+  paymentMethod: orderPaymentMethodSchema,
   subtotal: z.number(),
   discount: z.number(),
   shippingFee: z.number(),
   total: z.number(),
-  shippingAddress: shippingAddressSchema,
+  shippingAddress: orderAddressSchema,
   customerEmail: z.string().nullable().optional(),
   note: z.string().nullable().optional(),
   items: z.array(orderItemSchema),
