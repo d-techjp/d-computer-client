@@ -9,26 +9,32 @@
  * the data layer. Nothing here touches React or the network, which keeps it
  * importable from a Server Component and a Client Component alike.
  *
- * Unlike the old mock catalogue, the backend only accepts *one* category and
- * *one* brand per request (`category`, `brand` — not arrays), so each filter
- * group is single-select: picking a second value replaces the first rather
- * than adding to it. Both are carried as *slugs*, not ids — the value in the
- * URL is the same human-readable string the backend resolves server-side,
- * which is what keeps `/products?category=laptop` readable and indexable.
+ * Category is single-select and carried as a *slug*, which keeps
+ * `/products?category=laptop` readable and indexable. The refinement groups —
+ * brand, the category's attributes, price range — are multi-select: values in
+ * one group widen the result (OR), separate groups narrow it (AND). The option
+ * lists and their product counts come from the backend's `/products/facets`.
  */
 
-export const PRICE_BUCKETS = ["entry", "mid", "high", "flagship"] as const;
-export type PriceBucket = (typeof PRICE_BUCKETS)[number];
+/** A price range as the backend spells it: `min-max`, open-ended as `min-`. */
+const PRICE_RANGE_PATTERN = /^\d{1,9}-\d{0,9}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Keeps a hand-edited URL from turning into an oversized backend query. */
+const MAX_VALUES_PER_GROUP = 30;
 
 export type PriceBound = { min: number; max: number | null };
 
-/** Bands are authored against the backend's raw numeric price values. */
-export const PRICE_BUCKET_BOUNDS: Record<PriceBucket, PriceBound> = {
-  entry: { min: 0, max: 10_000_000 },
-  mid: { min: 10_000_000, max: 20_000_000 },
-  high: { min: 20_000_000, max: 30_000_000 },
-  flagship: { min: 30_000_000, max: null },
-};
+/** `null` for anything that is not a well-formed, non-empty range. */
+export function parsePriceRange(key: string): PriceBound | null {
+  if (!PRICE_RANGE_PATTERN.test(key)) return null;
+
+  const [minPart, maxPart] = key.split("-");
+  const min = Number(minPart);
+  const max = maxPart === "" ? null : Number(maxPart);
+
+  return max !== null && max <= min ? null : { min, max };
+}
 
 export const SORT_OPTIONS = ["featured", "price-asc", "price-desc", "name"] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
@@ -52,8 +58,12 @@ export type ProductQuery = {
   /** Free-text term, shared with the header search endpoint. */
   q: string;
   category: string;
-  brand: string;
-  priceBucket: PriceBucket | "";
+  /** Brand slugs. */
+  brands: string[];
+  /** Attribute value ids — the category's refinements. */
+  values: string[];
+  /** Price range keys, see `parsePriceRange`. */
+  priceRanges: string[];
   inStock: boolean;
   sort: SortOption;
   page: number;
@@ -62,8 +72,9 @@ export type ProductQuery = {
 export const EMPTY_QUERY: ProductQuery = {
   q: "",
   category: "",
-  brand: "",
-  priceBucket: "",
+  brands: [],
+  values: [],
+  priceRanges: [],
   inStock: false,
   sort: DEFAULT_SORT,
   page: 1,
@@ -79,18 +90,27 @@ function readParam(params: RawSearchParams, key: string): string | undefined {
   return (Array.isArray(raw) ? raw[0] : raw)?.trim();
 }
 
+/** A comma-separated param as a de-duplicated list of the values that pass `isValid`. */
+function readList(
+  params: RawSearchParams,
+  key: string,
+  isValid: (value: string) => boolean = Boolean,
+): string[] {
+  const values = (readParam(params, key) ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(isValid);
+
+  return [...new Set(values)].slice(0, MAX_VALUES_PER_GROUP);
+}
+
 /**
- * Turns untrusted query-string input into a `ProductQuery`. An unknown price
- * bucket or sort value is dropped rather than rejected: a hand-edited or
- * stale URL should still render the catalogue, not a 400.
+ * Turns untrusted query-string input into a `ProductQuery`. A malformed price
+ * range, attribute id or sort value is dropped rather than rejected: a
+ * hand-edited or stale URL should still render the catalogue, not a 400.
  */
 export function parseProductQuery(params: RawSearchParams): ProductQuery {
   const q = readParam(params, "q")?.slice(0, 100) ?? "";
-
-  const priceParam = readParam(params, "price");
-  const priceBucket = (PRICE_BUCKETS as readonly string[]).includes(priceParam ?? "")
-    ? (priceParam as PriceBucket)
-    : "";
 
   const sortParam = readParam(params, "sort");
   const sort = (SORT_OPTIONS as readonly string[]).includes(sortParam ?? "")
@@ -103,8 +123,9 @@ export function parseProductQuery(params: RawSearchParams): ProductQuery {
   return {
     q,
     category: readParam(params, "category") ?? "",
-    brand: readParam(params, "brand") ?? "",
-    priceBucket,
+    brands: readList(params, "brand"),
+    values: readList(params, "attr", (value) => UUID_PATTERN.test(value)),
+    priceRanges: readList(params, "price", (value) => parsePriceRange(value) !== null),
     inStock: readParam(params, "inStock") === "1",
     sort,
     page,
@@ -116,8 +137,9 @@ export function toSearchParams(query: ProductQuery): URLSearchParams {
 
   if (query.q) params.set("q", query.q);
   if (query.category) params.set("category", query.category);
-  if (query.brand) params.set("brand", query.brand);
-  if (query.priceBucket) params.set("price", query.priceBucket);
+  if (query.brands.length > 0) params.set("brand", query.brands.join(","));
+  if (query.values.length > 0) params.set("attr", query.values.join(","));
+  if (query.priceRanges.length > 0) params.set("price", query.priceRanges.join(","));
   if (query.inStock) params.set("inStock", "1");
   // The default sort is implied by its absence, keeping the common URL clean.
   if (query.sort !== DEFAULT_SORT) params.set("sort", query.sort);
@@ -144,17 +166,33 @@ export function categoryHref(categorySlug: string): string {
 
 /* ------------------------------- mutation -------------------------------- */
 
-/** Selecting the same value again clears the filter — that is how a single-select group toggles off. */
+function toggled(list: string[], value: string): string[] {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+}
+
+/**
+ * Selecting the same category again clears it. Attribute values belong to a
+ * category's refinements, so they do not survive a change of category.
+ */
 export function setCategory(query: ProductQuery, categorySlug: string): ProductQuery {
-  return { ...query, category: query.category === categorySlug ? "" : categorySlug, page: 1 };
+  return {
+    ...query,
+    category: query.category === categorySlug ? "" : categorySlug,
+    values: [],
+    page: 1,
+  };
 }
 
-export function setBrand(query: ProductQuery, brandSlug: string): ProductQuery {
-  return { ...query, brand: query.brand === brandSlug ? "" : brandSlug, page: 1 };
+export function toggleBrand(query: ProductQuery, brandSlug: string): ProductQuery {
+  return { ...query, brands: toggled(query.brands, brandSlug), page: 1 };
 }
 
-export function setPriceBucket(query: ProductQuery, bucket: PriceBucket): ProductQuery {
-  return { ...query, priceBucket: query.priceBucket === bucket ? "" : bucket, page: 1 };
+export function toggleValue(query: ProductQuery, valueId: string): ProductQuery {
+  return { ...query, values: toggled(query.values, valueId), page: 1 };
+}
+
+export function togglePriceRange(query: ProductQuery, key: string): ProductQuery {
+  return { ...query, priceRanges: toggled(query.priceRanges, key), page: 1 };
 }
 
 export function setInStock(query: ProductQuery, inStock: boolean): ProductQuery {
@@ -173,16 +211,7 @@ export function withPage(query: ProductQuery, page: number): ProductQuery {
   return { ...query, page };
 }
 
-export function activeFilterCount(query: ProductQuery): number {
-  return (
-    (query.category ? 1 : 0) +
-    (query.brand ? 1 : 0) +
-    (query.priceBucket ? 1 : 0) +
-    (query.inStock ? 1 : 0)
-  );
-}
-
-export type FilterKey = "category" | "brand" | "price" | "inStock";
+export type FilterKey = "category" | "brand" | "attr" | "price" | "inStock";
 
 /** Every active selection, flattened — the source for the "active filter" chips. */
 export function activeFilterEntries(
@@ -191,9 +220,14 @@ export function activeFilterEntries(
   const entries: Array<{ key: FilterKey; value: string }> = [];
 
   if (query.category) entries.push({ key: "category", value: query.category });
-  if (query.brand) entries.push({ key: "brand", value: query.brand });
-  if (query.priceBucket) entries.push({ key: "price", value: query.priceBucket });
+  for (const value of query.brands) entries.push({ key: "brand", value });
+  for (const value of query.values) entries.push({ key: "attr", value });
+  for (const value of query.priceRanges) entries.push({ key: "price", value });
   if (query.inStock) entries.push({ key: "inStock", value: "1" });
 
   return entries;
+}
+
+export function activeFilterCount(query: ProductQuery): number {
+  return activeFilterEntries(query).length;
 }

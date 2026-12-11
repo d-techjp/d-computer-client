@@ -13,22 +13,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { CloseIcon } from "@/components/ui/icons";
 import { Pagination } from "@/components/ui/pagination";
-import type { Brand, Category } from "@/features/catalog/types";
+import type { Category } from "@/features/catalog/types";
 import { useDismissable } from "@/hooks/use-dismissable";
 import { useI18n } from "@/i18n/i18n-provider";
 import { cn } from "@/lib/utils/cn";
 
+import type { ProductFacets } from "../api/facet.schema";
 import {
   activeFilterCount,
   clearFilters,
-  setBrand,
   setCategory,
   setInStock,
-  setPriceBucket,
   toQueryString,
+  toggleBrand,
+  togglePriceRange,
+  toggleValue,
   withPage,
   withSort,
-  type PriceBucket,
   type ProductQuery,
   type SortOption,
 } from "../filters";
@@ -55,14 +56,15 @@ import { ProductToolbar } from "./product-toolbar";
 export function ProductBrowser({
   query,
   categories,
-  brands,
+  facets,
   total,
   totalPages,
   children,
 }: {
   query: ProductQuery;
   categories: Category[];
-  brands: Brand[];
+  /** Refinement groups and counts for the listing currently rendered. */
+  facets: ProductFacets;
   total: number;
   totalPages: number;
   children: ReactNode;
@@ -91,12 +93,16 @@ export function ProductBrowser({
     (categorySlug: string) => apply(setCategory(optimisticQuery, categorySlug)),
     [apply, optimisticQuery],
   );
-  const handleSetBrand = useCallback(
-    (brandSlug: string) => apply(setBrand(optimisticQuery, brandSlug)),
+  const handleToggleBrand = useCallback(
+    (brandSlug: string) => apply(toggleBrand(optimisticQuery, brandSlug)),
     [apply, optimisticQuery],
   );
-  const handleSetPrice = useCallback(
-    (bucket: PriceBucket) => apply(setPriceBucket(optimisticQuery, bucket)),
+  const handleToggleValue = useCallback(
+    (valueId: string) => apply(toggleValue(optimisticQuery, valueId)),
+    [apply, optimisticQuery],
+  );
+  const handleTogglePrice = useCallback(
+    (rangeKey: string) => apply(togglePriceRange(optimisticQuery, rangeKey)),
     [apply, optimisticQuery],
   );
   const handleToggleInStock = useCallback(
@@ -131,11 +137,12 @@ export function ProductBrowser({
 
   const activeCount = activeFilterCount(optimisticQuery);
 
-  const filterPanelProps = {
+  const filterProps = {
     query: optimisticQuery,
-    brands,
-    onSetBrand: handleSetBrand,
-    onSetPrice: handleSetPrice,
+    facets,
+    onToggleBrand: handleToggleBrand,
+    onToggleValue: handleToggleValue,
+    onTogglePrice: handleTogglePrice,
     onToggleInStock: handleToggleInStock,
     onClear: handleClear,
   };
@@ -146,7 +153,7 @@ export function ProductBrowser({
           filter label the sidebar produces. */}
       <aside className="hidden w-[264px] flex-none lg:block">
         <div className="sticky top-[88px] max-h-[calc(100vh-108px)] overflow-y-auto pr-1 pb-2">
-          <ProductFilterPanel {...filterPanelProps} />
+          <ProductFilterPanel {...filterProps} />
         </div>
       </aside>
 
@@ -159,14 +166,9 @@ export function ProductBrowser({
         />
 
         <ActiveFilterChips
-          query={optimisticQuery}
+          {...filterProps}
           categories={categories}
-          brands={brands}
           onSetCategory={handleSetCategory}
-          onSetBrand={handleSetBrand}
-          onSetPrice={handleSetPrice}
-          onToggleInStock={handleToggleInStock}
-          onClear={handleClear}
         />
 
         <div
@@ -205,7 +207,7 @@ export function ProductBrowser({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 pt-1 pb-6">
-              <ProductFilterPanel {...filterPanelProps} showHeading={false} />
+              <ProductFilterPanel {...filterProps} showHeading={false} />
             </div>
 
             <div className="border-t border-line-soft px-5 py-4">

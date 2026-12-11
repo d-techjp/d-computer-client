@@ -1,13 +1,17 @@
 import "server-only";
 
 import {
+  EMPTY_FACETS,
+  productFacetsSchema,
+  type ProductFacets,
+} from "@/features/products/api/facet.schema";
+import {
   productDescriptionSchema,
   productListSchema,
   productSchema,
 } from "@/features/products/api/product.schema";
 import {
   DEFAULT_SORT,
-  PRICE_BUCKET_BOUNDS,
   sortParams,
   type ProductQuery,
   type SortOption,
@@ -53,23 +57,33 @@ export type ProductListing = {
   page: number;
 };
 
-export async function listProductPage(query: ProductQuery): Promise<ProductListing> {
-  const bounds = query.priceBucket ? PRICE_BUCKET_BOUNDS[query.priceBucket] : null;
-  const { sortBy, sortOrder } = sortParams(query.sort ?? DEFAULT_SORT);
-
-  const data = await backendFetch<unknown>("/products", {
+/**
+ * The filter half of the query, shared by the listing and its facets — the two
+ * must be asked the same question or the counts beside each option would not
+ * match the products shown.
+ */
+function filterParams(query: ProductQuery) {
+  return {
     search: query.q || undefined,
     category: query.category || undefined,
     includeSubCategories: query.category ? true : undefined,
-    brand: query.brand || undefined,
-    minPrice: bounds?.min,
-    maxPrice: bounds?.max ?? undefined,
+    brand: query.brands.join(",") || undefined,
+    values: query.values.join(",") || undefined,
+    priceRanges: query.priceRanges.join(",") || undefined,
     inStock: query.inStock || undefined,
+    status: PUBLIC_STATUS,
+  };
+}
+
+export async function listProductPage(query: ProductQuery): Promise<ProductListing> {
+  const { sortBy, sortOrder } = sortParams(query.sort ?? DEFAULT_SORT);
+
+  const data = await backendFetch<unknown>("/products", {
+    ...filterParams(query),
     sortBy,
     sortOrder,
     page: query.page,
     limit: PAGE_SIZE,
-    status: PUBLIC_STATUS,
   });
 
   const parsed = productListSchema.parse(data);
@@ -80,6 +94,21 @@ export async function listProductPage(query: ProductQuery): Promise<ProductListi
     totalPages: parsed.meta.totalPages,
     page: parsed.meta.page,
   };
+}
+
+/**
+ * Refinement groups with product counts for the same filters as the listing.
+ * The sidebar is an aid, not the content: if this call fails the page still
+ * renders its products, just without filter groups.
+ */
+export async function getProductFacets(query: ProductQuery): Promise<ProductFacets> {
+  try {
+    const data = await backendFetch<unknown>("/products/facets", filterParams(query));
+    return productFacetsSchema.parse(data);
+  } catch (error) {
+    if (error instanceof ApiError) return EMPTY_FACETS;
+    throw error;
+  }
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {

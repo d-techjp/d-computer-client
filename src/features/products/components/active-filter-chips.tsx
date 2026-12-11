@@ -1,11 +1,41 @@
 "use client";
 
-import type { Brand, Category } from "@/features/catalog/types";
+import type { Category } from "@/features/catalog/types";
+import type { Dictionary } from "@/i18n/get-dictionary";
 import { useI18n } from "@/i18n/i18n-provider";
 import { interpolate } from "@/lib/format/interpolate";
 
-import { priceBucketLabel } from "../facet-labels";
-import { activeFilterEntries, type PriceBucket, type ProductQuery } from "../filters";
+import type { ProductFacets } from "../api/facet.schema";
+import { priceRangeLabel } from "../facet-labels";
+import { activeFilterEntries, parsePriceRange, type FilterKey, type ProductQuery } from "../filters";
+import type { FilterHandlers } from "./product-filter-panel";
+
+/** The words on a chip. Falls back to the raw value for a brand the facets do not know. */
+function chipLabel(
+  key: FilterKey,
+  value: string,
+  categories: Category[],
+  facets: ProductFacets,
+  t: Dictionary,
+): string | null {
+  switch (key) {
+    case "category":
+      return categories.find((category) => category.slug === value)?.name ?? value;
+    case "brand":
+      return facets.brands.find((brand) => brand.slug === value)?.label ?? value;
+    case "attr": {
+      // A value outside this category's refinements filters nothing, so it gets no chip.
+      const values = facets.attributes.flatMap((attribute) => attribute.values);
+      return values.find((option) => option.id === value)?.label ?? null;
+    }
+    case "price": {
+      const bound = parsePriceRange(value);
+      return bound ? priceRangeLabel(bound, t) : null;
+    }
+    case "inStock":
+      return t.filterInStock;
+  }
+}
 
 /**
  * Chips for everything currently narrowing the list.
@@ -17,63 +47,54 @@ import { activeFilterEntries, type PriceBucket, type ProductQuery } from "../fil
 export function ActiveFilterChips({
   query,
   categories,
-  brands,
+  facets,
   onSetCategory,
-  onSetBrand,
-  onSetPrice,
+  onToggleBrand,
+  onToggleValue,
+  onTogglePrice,
   onToggleInStock,
   onClear,
-}: {
+}: FilterHandlers & {
   query: ProductQuery;
   categories: Category[];
-  brands: Brand[];
+  facets: ProductFacets;
   onSetCategory: (categorySlug: string) => void;
-  onSetBrand: (brandSlug: string) => void;
-  onSetPrice: (bucket: PriceBucket) => void;
-  onToggleInStock: () => void;
-  onClear: () => void;
 }) {
   const { t } = useI18n();
-  const entries = activeFilterEntries(query);
 
-  if (entries.length === 0) return null;
+  const remove: Record<FilterKey, (value: string) => void> = {
+    category: onSetCategory,
+    brand: onToggleBrand,
+    attr: onToggleValue,
+    price: onTogglePrice,
+    inStock: onToggleInStock,
+  };
+
+  const chips = activeFilterEntries(query).flatMap(({ key, value }) => {
+    const label = chipLabel(key, value, categories, facets, t);
+    return label === null ? [] : [{ key, value, label }];
+  });
+
+  if (chips.length === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-4">
       <span className="text-[12.5px] text-ink-subtle">{t.filterActive}</span>
 
-      {entries.map(({ key, value }) => {
-        const label =
-          key === "category"
-            ? (categories.find((category) => category.slug === value)?.name ?? value)
-            : key === "brand"
-              ? (brands.find((brand) => brand.slug === value)?.name ?? value)
-              : key === "price"
-                ? priceBucketLabel(value as PriceBucket, t)
-                : t.filterInStock;
-
-        const remove = () => {
-          if (key === "category") onSetCategory(value);
-          else if (key === "brand") onSetBrand(value);
-          else if (key === "price") onSetPrice(value as PriceBucket);
-          else onToggleInStock();
-        };
-
-        return (
-          <button
-            key={`${key}:${value}`}
-            type="button"
-            onClick={remove}
-            aria-label={interpolate(t.filterRemove, { label })}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line-soft bg-mist-soft py-1 pr-2 pl-3 text-[12.5px] font-semibold transition-colors hover:border-accent hover:text-accent"
-          >
-            {label}
-            <span aria-hidden className="text-[11px] text-ink-faint">
-              ✕
-            </span>
-          </button>
-        );
-      })}
+      {chips.map(({ key, value, label }) => (
+        <button
+          key={`${key}:${value}`}
+          type="button"
+          onClick={() => remove[key](value)}
+          aria-label={interpolate(t.filterRemove, { label })}
+          className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line-soft bg-mist-soft py-1 pr-2 pl-3 text-[12.5px] font-semibold transition-colors hover:border-accent hover:text-accent"
+        >
+          {label}
+          <span aria-hidden className="text-[11px] text-ink-faint">
+            ✕
+          </span>
+        </button>
+      ))}
 
       <button
         type="button"

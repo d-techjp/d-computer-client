@@ -11,8 +11,8 @@ import {
   type RawSearchParams,
 } from "@/features/products/filters";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { listCategories, listBrands } from "@/server/services/catalog.service";
-import { listProductPage } from "@/server/services/product.service";
+import { listCategories } from "@/server/services/catalog.service";
+import { getProductFacets, listProductPage } from "@/server/services/product.service";
 import { getSiteSettings } from "@/server/services/site-settings.service";
 
 // Filtering, sorting and paging all resolve against the live backend — this
@@ -55,11 +55,11 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   const query = parseProductQuery(rawSearchParams);
 
-  const [t, listing, categories, brands, siteSettings] = await Promise.all([
+  const [t, listing, facets, categories, siteSettings] = await Promise.all([
     getDictionary(),
     listProductPage(query),
+    getProductFacets(query),
     listCategories(),
-    listBrands(),
     getSiteSettings(),
   ]);
 
@@ -95,7 +95,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       <ProductBrowser
         query={query}
         categories={categories}
-        brands={brands}
+        facets={facets}
         total={listing.total}
         totalPages={listing.totalPages}
       >
