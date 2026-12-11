@@ -123,6 +123,11 @@ export function ProductSearch() {
                             ? t.badgeOnRequest
                             : formatPrice(displayPrice(product))}
                         </span>
+                        {product.condition === "used" ? (
+                          <span className="rounded bg-mist px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-subtle">
+                            {t.badgeUsed}
+                          </span>
+                        ) : null}
                         {soldOut ? (
                           <span className="rounded bg-mist px-1.5 py-0.5 text-[10.5px] font-semibold text-ink-subtle">
                             {t.badgeOutOfStock}

@@ -30,6 +30,7 @@ import {
   type ProductVariant,
   type SpecRow,
 } from "../types";
+import { ProductBadge } from "./product-badge";
 import { SpecTable } from "./spec-table";
 
 type ProductDetailProps = {
@@ -158,23 +159,26 @@ export function ProductDetail({
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,0.95fr)] lg:gap-14">
         <section aria-label={t.detailSelectedImage}>
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-white">
-            {notForSale ? (
-              <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
-                {t.badgeNotForSale}
-              </span>
-            ) : onRequest ? (
-              <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
-                {t.badgeOnRequest}
-              </span>
-            ) : outOfStock ? (
-              <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
-                {t.badgeOutOfStock}
-              </span>
-            ) : product.isFeatured ? (
-              <span className="absolute top-3.5 left-3.5 z-10 rounded bg-ink-strong px-3 py-1.5 text-xs font-bold text-white">
-                {t.badgeFeatured}
-              </span>
-            ) : null}
+            {/* Sale state and condition sit side by side: a used item can also be
+                sold out or 取り寄せ品, and the customer needs to see both. */}
+            <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5">
+              {product.condition === "used" ? (
+                <ProductBadge tone="used" size="md">
+                  {t.badgeUsed}
+                </ProductBadge>
+              ) : null}
+              {notForSale ? (
+                <ProductBadge size="md">{t.badgeNotForSale}</ProductBadge>
+              ) : onRequest ? (
+                <ProductBadge size="md">{t.badgeOnRequest}</ProductBadge>
+              ) : outOfStock ? (
+                <ProductBadge size="md">{t.badgeOutOfStock}</ProductBadge>
+              ) : product.isFeatured ? (
+                <ProductBadge tone="featured" size="md">
+                  {t.badgeFeatured}
+                </ProductBadge>
+              ) : null}
+            </div>
 
             <div
               ref={imageScrollerRef}

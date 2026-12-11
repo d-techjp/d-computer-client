@@ -5,6 +5,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { formatPrice } from "@/lib/format/currency";
 import { cn } from "@/lib/utils/cn";
 
+import { BadgeFigure, ProductBadge } from "./product-badge";
 import { QuickAddButton } from "./quick-add-button";
 
 import {
@@ -65,13 +66,41 @@ export function ProductCard({
   const status = cardStatus({ outOfStock, leadText, t });
   // 取り寄せ品 and sold-out items cannot go in the cart; the card stays a plain link.
   const canQuickAdd = !onRequest && !outOfStock;
+  // A pick the customer cannot buy right now is not worth advertising.
+  const showFeatured = product.isFeatured && !outOfStock && !onRequest;
   const price = displayPrice(product);
   const compareAtPrice = displayCompareAtPrice(product);
 
   return (
     // The wrapper only exists to position the quick-add button over the card
     // without putting a <button> inside the <a>.
-    <div data-product-card className="group/card relative h-full">
+    // `pt-1.5` is the strip the ribbons overhang into. It is padding rather than a
+    // negative offset because carousels clip anything drawn outside the card box.
+    <div data-product-card className="group/card relative h-full pt-1.5">
+      {/* Outside the <a> so they are not clipped by its `overflow-hidden`; they
+          ignore the pointer so the whole photo stays clickable. Left: markdown
+          and shop's pick. Right: condition — a fact about the item, so it stays
+          even when the card is sold out or 取り寄せ品, unlike the other two. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-3">
+        <span className="flex items-start gap-1">
+          {discount > 0 ? (
+            <ProductBadge tone="sale" ribbon="left">
+              <BadgeFigure>{discount}</BadgeFigure>
+              {t.badgeDiscountSuffix}
+            </ProductBadge>
+          ) : null}
+          {showFeatured ? (
+            <ProductBadge tone="featured" ribbon={discount > 0 ? "none" : "left"} className={discount > 0 ? "rounded-t-none" : undefined}>
+              {t.badgeFeatured}
+            </ProductBadge>
+          ) : null}
+        </span>
+        {product.condition === "used" ? (
+          <ProductBadge tone="used" ribbon="right">
+            {t.badgeUsed}
+          </ProductBadge>
+        ) : null}
+      </div>
       <Link
         href={`/products/${product.slug}`}
         // `h-full` is what keeps a row of cards the same height. Grid and flex
@@ -83,19 +112,6 @@ export function ProductCard({
           data-product-card-image
           className="relative aspect-square overflow-hidden border-b border-line-soft bg-white"
         >
-          <div className="absolute top-0 left-0 z-10 flex flex-col items-start gap-1.5">
-            {product.isFeatured && !outOfStock && !onRequest ? (
-              <span className="bg-ink-strong px-2 py-0.5 text-[9px] font-black tracking-[0.7px] text-white md:px-2.5 md:py-1 md:text-[10px]">
-                HOT
-              </span>
-            ) : null}
-            {discount > 0 ? (
-              <span className="bg-accent px-2 py-0.5 text-[9px] font-black tracking-[0.6px] text-white md:px-2.5 md:py-1 md:text-[10px]">
-                SALE {discount}%
-              </span>
-            ) : null}
-          </div>
-
           <Image
             src={productImage(product)}
             alt={product.name}

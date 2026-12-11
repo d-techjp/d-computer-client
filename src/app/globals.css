@@ -25,6 +25,17 @@
   --color-sakura: oklch(85% 0.07 350);
   --color-stock: oklch(48% 0.13 155);
 
+  /* Product badges. Each kind of fact gets its own hue so a shopper reads the
+     row of cards by colour before reading a word: red = markdown, gold = shop's
+     pick, blue = second-hand. The `-deep` shades are the folded-back corner of
+     the ribbon, i.e. the same hue in shadow. */
+  --color-accent-deep: oklch(38% 0.14 25);
+  --color-gold: oklch(84% 0.15 88);
+  --color-gold-deep: oklch(58% 0.12 80);
+  --color-azure: oklch(47% 0.16 258);
+  --color-azure-soft: oklch(93% 0.04 258);
+  --color-azure-deep: oklch(62% 0.12 258);
+
   --color-line: oklch(90% 0.005 90);
   --color-line-soft: oklch(93% 0.005 90);
   --color-line-faint: oklch(94% 0.005 90);

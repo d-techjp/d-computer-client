@@ -117,6 +117,9 @@ export const productSchema = z.object({
   // Defaults keep the storefront working against a backend that predates these
   // fields: a missing flag is an ordinary priced product with no restock estimate.
   isPriceOnRequest: z.boolean().optional().default(false),
+  // `catch` rather than `default`: a condition this build does not know yet (the
+  // backend enum can grow) must read as an ordinary product, not fail the whole page.
+  condition: z.enum(["new", "used"]).catch("new"),
   restockLeadMinMonths: z.number().nullable().optional().default(null),
   restockLeadMaxMonths: z.number().nullable().optional().default(null),
   viewCount: z.number(),

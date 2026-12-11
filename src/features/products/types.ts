@@ -94,6 +94,8 @@ export type Product = {
   totalStock: number;
   status: ProductStatus;
   isFeatured: boolean;
+  /** Second-hand stock carries a 中古 badge; `new` shows nothing extra. */
+  condition: "new" | "used";
   /**
    * 取り寄せ品 — used by the shop to mean "price by negotiation": the storefront shows that label in place
    * of the price, and the item cannot be added to the cart — the customer

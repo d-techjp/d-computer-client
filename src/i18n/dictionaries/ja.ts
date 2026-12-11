@@ -220,6 +220,9 @@ const ja = {
   badgeNotForSale: "未販売",
   /** Shown instead of the price when the admin ticked 取り寄せ品 (price by negotiation). */
   badgeOnRequest: "取り寄せ品",
+  badgeUsed: "中古",
+  // Follows the figure, which the badge sets larger: 8 + "%OFF"
+  badgeDiscountSuffix: "%OFF",
   onRequestNote: "こちらの商品の価格はご相談にて承ります。お気軽にお問い合わせください。",
   restockLeadRange: "入荷まで約{min}〜{max}ヶ月",
   restockLeadSingle: "入荷まで約{months}ヶ月",
