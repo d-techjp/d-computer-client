@@ -32,6 +32,7 @@ import {
 } from "../types";
 import { ProductBadge } from "./product-badge";
 import { SpecTable } from "./spec-table";
+import { VariantPicker } from "./variant-picker";
 
 type ProductDetailProps = {
   product: Product;
@@ -476,88 +477,6 @@ function VariantMeta({ variant }: { variant: ProductVariant | null }) {
         </dd>
       </div>
     </dl>
-  );
-}
-
-function VariantPicker({
-  product,
-  selectedVariant,
-  onSelect,
-  hidePrices,
-}: {
-  product: Product;
-  selectedVariant: ProductVariant | null;
-  onSelect: (variantId: string) => void;
-  /** 取り寄せ品 ticked: no variant shows its price either. */
-  hidePrices: boolean;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <div className="mb-6">
-      <h2 className="mb-2.5 text-sm font-bold">{t.detailVariant}</h2>
-      <div className="grid grid-cols-2 gap-2">
-        {product.variants.map((variant) => {
-          const active = variant.id === selectedVariant?.id;
-          const notForSale = !variant.isActive;
-          const outOfStock = !notForSale && !isVariantInStock(variant);
-
-          return (
-            <button
-              key={variant.id}
-              type="button"
-              onClick={() => onSelect(variant.id)}
-              disabled={notForSale}
-              aria-pressed={active}
-              className={cn(
-                "flex min-h-[96px] min-w-0 flex-col rounded-lg border px-2.5 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-55 sm:px-3",
-                active ? "border-accent bg-accent/8" : "border-line-soft bg-white hover:border-accent",
-              )}
-            >
-              <span className="line-clamp-2 min-w-0 text-[12.5px] leading-snug font-bold text-ink-body sm:text-[13px]">
-                {variant.name}
-              </span>
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {variant.optionValues.map((value) => (
-                  <span
-                    key={value.id}
-                    className="rounded bg-mist px-1.5 py-[3px] text-[10.5px] font-semibold text-ink-muted sm:px-2 sm:text-[11px]"
-                  >
-                    {value.option?.name ? `${value.option.name}: ` : ""}
-                    {value.value}
-                  </span>
-                ))}
-                {notForSale ? (
-                  <span className="rounded bg-ink-strong px-2 py-[3px] text-[11px] font-semibold text-white">
-                    {t.badgeNotForSale}
-                  </span>
-                ) : outOfStock ? (
-                  <span className="rounded bg-ink-strong px-2 py-[3px] text-[11px] font-semibold text-white">
-                    {t.badgeOutOfStock}
-                  </span>
-                ) : null}
-              </span>
-              {hidePrices ? (
-                <span className="mt-auto block pt-2 text-[12.5px] font-black text-ink-strong sm:text-[13px]">
-                  {t.badgeOnRequest}
-                </span>
-              ) : (
-                <span className="mt-auto pt-2">
-                  <span className="block text-[12.5px] font-black text-accent tabular-nums sm:text-[13px]">
-                    {formatPrice(variant.price)}
-                  </span>
-                  {variant.compareAtPrice && variant.compareAtPrice > variant.price ? (
-                    <span className="block text-[11px] font-semibold text-ink-faint line-through tabular-nums">
-                      {formatPrice(variant.compareAtPrice)}
-                    </span>
-                  ) : null}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

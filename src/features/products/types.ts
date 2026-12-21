@@ -141,6 +141,19 @@ export function defaultVariant(product: Pick<Product, "variants">): ProductVaria
   return product.variants.find((variant) => variant.isDefault) ?? product.variants[0] ?? null;
 }
 
+/**
+ * The variant name plus any option value it does not already mention. Admins
+ * usually name a variant after its options ("RTX 5070"), so listing both would
+ * say the same thing twice; a name that omits one still gets it appended.
+ */
+export function variantLabel(variant: Pick<ProductVariant, "name" | "optionValues">): string {
+  const name = spacedWords(variant.name);
+  const missing = variant.optionValues
+    .map((option) => option.value)
+    .filter((value) => !name.includes(spacedWords(value)));
+  return [variant.name, ...missing].join(" / ");
+}
+
 export function displayPrice(product: Pick<Product, "minPrice" | "variants">): number {
   const variant = defaultVariant(product);
   return variant?.price ?? product.minPrice ?? 0;
@@ -210,6 +223,11 @@ export function specRows(product: Pick<Product, "specifications">): SpecRow[] {
   return [...product.specifications]
     .sort((left, right) => left.position - right.position)
     .map((spec) => ({ label: spec.name, value: spec.value }));
+}
+
+/** Padded with spaces so `includes` matches whole words: "8GB" is not part of "128GB". */
+function spacedWords(text: string): string {
+  return ` ${text.toLowerCase().replace(/[^\p{L}\p{N}.]+/gu, " ").trim()} `;
 }
 
 function uniqueImages(values: (string | null | undefined)[]): string[] {

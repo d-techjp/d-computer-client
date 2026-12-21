@@ -246,6 +246,7 @@ const ja = {
   quickAdded: "追加済み",
   detailBack: "一覧に戻る",
   detailVariant: "バリエーション",
+  detailVariantStandard: "標準",
   detailSku: "SKU",
   detailStock: "在庫",
   detailInStock: "在庫あり",
