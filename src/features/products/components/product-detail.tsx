@@ -287,7 +287,7 @@ export function ProductDetail({
             <VariantPicker
               product={product}
               selectedVariant={selectedVariant}
-              hidePrices={product.isPriceOnRequest}
+              onRequest={onRequest}
               onSelect={(variantId) => {
                 setSelectedVariantId(variantId);
               }}
