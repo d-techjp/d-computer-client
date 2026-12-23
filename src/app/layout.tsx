@@ -7,6 +7,7 @@ import { CartAddToast } from "@/features/cart/components/cart-add-toast";
 import { buildCategoryTree } from "@/features/catalog/tree";
 import { SiteChromeGate } from "@/features/layout/components/site-chrome-gate";
 import { SiteFooter } from "@/features/layout/components/site-footer";
+import { SiteJsonLd } from "@/features/layout/components/site-json-ld";
 import { SiteHeader } from "@/features/layout/components/site-header";
 import { SocialBubbles } from "@/features/layout/components/social-bubbles";
 import { Topbar } from "@/features/layout/components/topbar";
@@ -71,6 +72,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ja" suppressHydrationWarning>
       <body className={`${notoSans.variable} ${notoSansJp.variable} antialiased`}>
+        <SiteJsonLd settings={siteSettings} />
         {/* The dictionary is serialised into the client tree exactly once. */}
         <I18nProvider value={{ locale: LOCALE, t }}>
           <SiteChromeGate>

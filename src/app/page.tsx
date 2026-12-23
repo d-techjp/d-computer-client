@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 
 import { BlogSection } from "@/features/home/components/blog-section";
 import { CustomPcSection } from "@/features/home/components/custom-pc-section";
@@ -14,6 +15,10 @@ import { getSiteSettings } from "@/server/services/site-settings.service";
 // Stock, prices and featured flags come from the live backend — this page
 // must never be frozen into a static HTML file at build time.
 export const dynamic = "force-dynamic";
+
+// Title, description and the share image come from the root layout; the home page only
+// needs its own canonical (the layout deliberately sets none, see the comment there).
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const FEATURED_ARTICLES_LIMIT = 4;
 
