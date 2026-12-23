@@ -17,10 +17,12 @@ const MAX_POLLS = 10;
 
 type ResultState =
   | { kind: "loading" }
-  | { kind: "paid" | "refunded" | "failed" | "pending"; session: StripeSessionStatus }
+  | { kind: "paid" | "refunded" | "failed" | "pending" | "delayed"; session: StripeSessionStatus }
   | { kind: "error" };
 
-function classify(session: StripeSessionStatus): Exclude<ResultState["kind"], "loading" | "error"> {
+function classify(
+  session: StripeSessionStatus,
+): Exclude<ResultState["kind"], "loading" | "error" | "delayed"> {
   if (session.paymentStatus === "refunded") return "refunded";
   // Paid but cancelled = went out of stock mid-payment; the refund is on its way.
   if (session.status === "cancelled") return session.paymentStatus === "paid" ? "refunded" : "failed";
@@ -55,7 +57,9 @@ export function StripePaymentResult({ sessionId }: { sessionId: string | null })
         if (kind === "pending" && attempt < MAX_POLLS) {
           timer = setTimeout(() => void poll(attempt + 1), POLL_INTERVAL_MS);
         }
-        setState({ kind, session });
+        // Out of polls and still unsettled: stop the spinner. The customer may well have
+        // paid (slow webhook), so say what happens next instead of waiting forever.
+        setState({ kind: kind === "pending" && attempt >= MAX_POLLS ? "delayed" : kind, session });
       } catch {
         if (!cancelled) setState({ kind: "error" });
       }
@@ -89,6 +93,20 @@ export function StripePaymentResult({ sessionId }: { sessionId: string | null })
   }
 
   const { session } = state;
+
+  if (state.kind === "delayed") {
+    return (
+      <ResultFrame
+        title={t.checkoutPaymentDelayedTitle}
+        description={t.checkoutPaymentDelayedDesc}
+      >
+        <OrderSummary session={session} />
+        <Link href="/contact-us" className={buttonVariants({ size: "md" })}>
+          {t.contact}
+        </Link>
+      </ResultFrame>
+    );
+  }
 
   if (state.kind === "paid") {
     return (

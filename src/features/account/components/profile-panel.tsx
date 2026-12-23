@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthActions, useAuthUser } from "@/features/auth/store/auth.store";
 import { useUiStore } from "@/features/layout/store/ui.store";
 import { useI18n } from "@/i18n/i18n-provider";
-import { toApiError } from "@/lib/api/errors";
+import { shopErrorMessage } from "@/lib/api/shop-error-message";
 
 import { updateProfile } from "../api/account.repository";
 import { fieldClass, formatDate } from "../lib/format";
@@ -40,7 +40,7 @@ export function ProfilePanel() {
       setUser(updated);
       showToast(t.account.saved);
     } catch (cause) {
-      setError(toApiError(cause).message || t.account.loadError);
+      setError(shopErrorMessage(cause, t.account.loadError));
     } finally {
       setSaving(false);
     }
