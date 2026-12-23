@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import type { SiteSettings } from "@/features/layout/api/site-settings.schema";
+import { japanesePostalAddress } from "@/features/layout/lib/postal-address";
 import { SITE_URL, absoluteUrl } from "@/lib/site-url";
 
 /**
@@ -19,8 +20,9 @@ export function SiteJsonLd({ settings }: { settings: SiteSettings }) {
           name: settings.companyName,
           url: SITE_URL,
           logo: absoluteUrl("/logo-d-tech.png"),
+          image: absoluteUrl("/opengraph-image.png"),
           ...(telephone ? { telephone } : {}),
-          ...(settings.address ? { address: settings.address } : {}),
+          ...(settings.address ? { address: japanesePostalAddress(settings.address) } : {}),
           sameAs: settings.socialLinks.map((link) => link.url),
         }}
       />
