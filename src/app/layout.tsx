@@ -15,8 +15,8 @@ import { shopPhones } from "@/features/layout/lib/shop-phones";
 import { LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { I18nProvider } from "@/i18n/i18n-provider";
-import { listCategories } from "@/server/services/catalog.service";
-import { getSiteSettings } from "@/server/services/site-settings.service";
+import { listCategoriesOrEmpty } from "@/server/services/catalog.service";
+import { getSiteSettingsOrFallback } from "@/server/services/site-settings.service";
 
 import "./globals.css";
 
@@ -38,7 +38,7 @@ const notoSansJp = Noto_Sans_JP({
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, siteSettings] = await Promise.all([getDictionary(), getSiteSettings()]);
+  const [t, siteSettings] = await Promise.all([getDictionary(), getSiteSettingsOrFallback()]);
 
   return {
     title: { default: siteSettings.companyName, template: `%s | ${siteSettings.companyName}` },
@@ -65,8 +65,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // layout reads it once here rather than each page threading it through.
   const [t, categories, siteSettings] = await Promise.all([
     getDictionary(),
-    listCategories(),
-    getSiteSettings(),
+    listCategoriesOrEmpty(),
+    getSiteSettingsOrFallback(),
   ]);
 
   return (

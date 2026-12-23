@@ -28,3 +28,13 @@ export async function listCategories(): Promise<Category[]> {
 
   return categoryListSchema.parse(data).items;
 }
+
+/** For the root layout only: an empty menu instead of no page at all. See `getSiteSettingsOrFallback`. */
+export async function listCategoriesOrEmpty(): Promise<Category[]> {
+  try {
+    return await listCategories();
+  } catch (cause) {
+    console.error("[categories] header menu left empty", cause);
+    return [];
+  }
+}

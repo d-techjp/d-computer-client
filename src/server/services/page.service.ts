@@ -16,7 +16,10 @@ import { backendFetch } from "@/server/lib/backend-fetch";
  */
 export const getPageBySlug = cache(async (slug: string): Promise<StaticPage | null> => {
   try {
-    const data = await backendFetch<unknown>(`/pages/slug/${encodeURIComponent(slug)}`);
+    // Static pages (guides, policies) carry no price or stock, so they may be a minute stale.
+    const data = await backendFetch<unknown>(`/pages/slug/${encodeURIComponent(slug)}`, undefined, {
+      next: { revalidate: 60 },
+    });
     return staticPageSchema.parse(data);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
