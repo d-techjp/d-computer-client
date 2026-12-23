@@ -1,5 +1,7 @@
 import type { Locale } from "@/i18n/config";
+import { clearOrderAttempt, orderAttemptKey } from "@/features/checkout/lib/order-attempt";
 import { apiClient } from "@/lib/api/client";
+import { toApiError } from "@/lib/api/errors";
 
 import {
   cartMutationResponseSchema,
@@ -17,6 +19,8 @@ import {
   type StripeCheckoutResult,
   type StripeSessionStatus,
 } from "./cart.schema";
+
+const PLACE_ORDER_TIMEOUT_MS = 30_000;
 
 export async function createCart(): Promise<Cart> {
   const response = await apiClient.post("/carts");
@@ -72,8 +76,22 @@ export async function placeOrder(input: {
   paymentMethod: PaymentMethod;
   note?: string;
 }): Promise<CheckoutOrder> {
-  const response = await apiClient.post("/checkout", input);
-  return checkoutOrderResponseSchema.parse(response.data);
+  try {
+    const response = await apiClient.post("/checkout", input, {
+      // Same key on a retry: the backend returns the order it already created.
+      headers: { "Idempotency-Key": orderAttemptKey(input) },
+      // Creating an order locks stock and can outlast the default 10s on a busy backend.
+      timeout: PLACE_ORDER_TIMEOUT_MS,
+    });
+    clearOrderAttempt();
+    return checkoutOrderResponseSchema.parse(response.data);
+  } catch (cause) {
+    // A 4xx is a definite "no order was created". Anything else (timeout, network, 5xx)
+    // leaves the outcome unknown, so the key is kept for the retry.
+    const { status } = toApiError(cause);
+    if (status >= 400 && status < 500) clearOrderAttempt();
+    throw cause;
+  }
 }
 
 /** Creates the order and returns the Stripe-hosted payment page to redirect to. */
@@ -84,7 +102,9 @@ export async function startStripeCheckout(input: {
   locale: Locale;
   note?: string;
 }): Promise<StripeCheckoutResult> {
-  const response = await apiClient.post("/checkout/stripe", input);
+  const response = await apiClient.post("/checkout/stripe", input, {
+    timeout: PLACE_ORDER_TIMEOUT_MS,
+  });
   return stripeCheckoutResponseSchema.parse(response.data);
 }
 
