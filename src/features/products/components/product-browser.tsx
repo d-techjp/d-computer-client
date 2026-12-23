@@ -12,7 +12,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { CloseIcon } from "@/components/ui/icons";
-import { Pagination } from "@/components/ui/pagination";
 import type { Category } from "@/features/catalog/types";
 import { useDismissable } from "@/hooks/use-dismissable";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -28,7 +27,6 @@ import {
   toggleBrand,
   togglePriceRange,
   toggleValue,
-  withPage,
   withSort,
   type ProductQuery,
   type SortOption,
@@ -48,7 +46,7 @@ import { ProductToolbar } from "./product-toolbar";
  *
  *  2. Filtering is a *navigation*, not local state. `router.push` re-runs the
  *     page on the server with the new search params, which keeps the URL, the
- *     rendered list and the page count in lockstep and makes the result
+ *     rendered list and the result count in lockstep and makes the result
  *     shareable. `useOptimistic` ticks the checkbox on the same frame as the
  *     click so the round trip is invisible, and `isPending` fades the old
  *     results rather than blanking them.
@@ -58,7 +56,6 @@ export function ProductBrowser({
   categories,
   facets,
   total,
-  totalPages,
   children,
 }: {
   query: ProductQuery;
@@ -66,7 +63,6 @@ export function ProductBrowser({
   /** Refinement groups and counts for the listing currently rendered. */
   facets: ProductFacets;
   total: number;
-  totalPages: number;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -112,10 +108,6 @@ export function ProductBrowser({
   const handleClear = useCallback(() => apply(clearFilters(optimisticQuery)), [apply, optimisticQuery]);
   const handleSort = useCallback(
     (sort: SortOption) => apply(withSort(optimisticQuery, sort)),
-    [apply, optimisticQuery],
-  );
-  const handlePage = useCallback(
-    (page: number) => apply(withPage(optimisticQuery, page)),
     [apply, optimisticQuery],
   );
 
@@ -179,8 +171,6 @@ export function ProductBrowser({
         >
           {children}
         </div>
-
-        <Pagination page={optimisticQuery.page} totalPages={totalPages} onChange={handlePage} />
       </div>
 
       {drawerOpen ? (

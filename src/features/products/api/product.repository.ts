@@ -1,5 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 
+import type { ProductQuery } from "../filters";
+import { productPageParams } from "../listing-params";
 import type { Product } from "../types";
 import type { ProductBundleItem } from "../types";
 import { bundleItemListResponseSchema, productListResponseSchema } from "./product.schema";
@@ -36,6 +38,23 @@ export async function searchProducts({
   });
 
   return productListResponseSchema.parse(response.data).items;
+}
+
+export type ProductPage = { products: Product[]; totalPages: number };
+
+/** One more batch of the listing, for the cards appended while the visitor scrolls. */
+export async function fetchProductPage(
+  query: ProductQuery,
+  page: number,
+  signal?: AbortSignal,
+): Promise<ProductPage> {
+  const response = await apiClient.get("/products", {
+    params: productPageParams(query, page),
+    signal,
+  });
+  const parsed = productListResponseSchema.parse(response.data);
+
+  return { products: parsed.items, totalPages: parsed.meta.totalPages };
 }
 
 export async function getBundleItems(variantId: string): Promise<ProductBundleItem[]> {

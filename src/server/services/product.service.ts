@@ -10,12 +10,12 @@ import {
   productListSchema,
   productSchema,
 } from "@/features/products/api/product.schema";
+import type { ProductQuery, SortOption } from "@/features/products/filters";
 import {
-  DEFAULT_SORT,
-  sortParams,
-  type ProductQuery,
-  type SortOption,
-} from "@/features/products/filters";
+  PUBLIC_PRODUCT_STATUS,
+  productFilterParams,
+  productPageParams,
+} from "@/features/products/listing-params";
 import type { Product } from "@/features/products/types";
 import { ApiError } from "@/lib/api/errors";
 import { backendFetch } from "@/server/lib/backend-fetch";
@@ -29,8 +29,6 @@ import { backendFetch } from "@/server/lib/backend-fetch";
  * `status: "active"` is applied by default everywhere: `draft` and
  * `archived` products exist for the admin, not the storefront.
  */
-const PAGE_SIZE = 12;
-const PUBLIC_STATUS = "active";
 
 export type ListProductsOptions = {
   search?: string;
@@ -43,7 +41,7 @@ export async function listProducts(options: ListProductsOptions = {}): Promise<P
     search: options.search,
     limit: options.limit,
     isFeatured: options.isFeatured,
-    status: PUBLIC_STATUS,
+    status: PUBLIC_PRODUCT_STATUS,
   });
 
   return productListSchema.parse(data).items;
@@ -57,34 +55,8 @@ export type ProductListing = {
   page: number;
 };
 
-/**
- * The filter half of the query, shared by the listing and its facets — the two
- * must be asked the same question or the counts beside each option would not
- * match the products shown.
- */
-function filterParams(query: ProductQuery) {
-  return {
-    search: query.q || undefined,
-    category: query.category || undefined,
-    includeSubCategories: query.category ? true : undefined,
-    brand: query.brands.join(",") || undefined,
-    values: query.values.join(",") || undefined,
-    priceRanges: query.priceRanges.join(",") || undefined,
-    inStock: query.inStock || undefined,
-    status: PUBLIC_STATUS,
-  };
-}
-
 export async function listProductPage(query: ProductQuery): Promise<ProductListing> {
-  const { sortBy, sortOrder } = sortParams(query.sort ?? DEFAULT_SORT);
-
-  const data = await backendFetch<unknown>("/products", {
-    ...filterParams(query),
-    sortBy,
-    sortOrder,
-    page: query.page,
-    limit: PAGE_SIZE,
-  });
+  const data = await backendFetch<unknown>("/products", productPageParams(query));
 
   const parsed = productListSchema.parse(data);
 
@@ -103,7 +75,7 @@ export async function listProductPage(query: ProductQuery): Promise<ProductListi
  */
 export async function getProductFacets(query: ProductQuery): Promise<ProductFacets> {
   try {
-    const data = await backendFetch<unknown>("/products/facets", filterParams(query));
+    const data = await backendFetch<unknown>("/products/facets", productFilterParams(query));
     return productFacetsSchema.parse(data);
   } catch (error) {
     if (error instanceof ApiError) return EMPTY_FACETS;

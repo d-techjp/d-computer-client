@@ -3,17 +3,19 @@ import Link from "next/link";
 
 import { ProductBrowser } from "@/features/products/components/product-browser";
 import { CategoryRail } from "@/features/products/components/category-rail";
-import { ProductGrid } from "@/features/products/components/product-grid";
+import { InfiniteProductGrid } from "@/features/products/components/infinite-product-grid";
+import { ProductGridItems } from "@/features/products/components/product-grid";
 import {
   DEFAULT_SORT,
   activeFilterCount,
   parseProductQuery,
+  toQueryString,
+  withPage,
   type RawSearchParams,
 } from "@/features/products/filters";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { listCategories } from "@/server/services/catalog.service";
 import { getProductFacets, listProductPage } from "@/server/services/product.service";
-import { getSiteSettings } from "@/server/services/site-settings.service";
 
 // Filtering, sorting and paging all resolve against the live backend — this
 // page must never be frozen into a static HTML file at build time.
@@ -55,12 +57,11 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   const query = parseProductQuery(rawSearchParams);
 
-  const [t, listing, facets, categories, siteSettings] = await Promise.all([
+  const [t, listing, facets, categories] = await Promise.all([
     getDictionary(),
     listProductPage(query),
     getProductFacets(query),
     listCategories(),
-    getSiteSettings(),
   ]);
 
   const selectedCategory = categories.find((category) => category.slug === query.category) ?? null;
@@ -68,10 +69,12 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     .filter((category) => category.parentId === (selectedCategory?.id ?? null))
     .sort((left, right) => left.sortOrder - right.sortOrder || left.name.localeCompare(right.name));
   const pageTitle = selectedCategory?.name ?? t.listTitle;
+  // The appended batches belong to the filters and sort, not to the page number.
+  const listKey = toQueryString(withPage(query, 1));
 
   return (
-    <div className="shell py-8 md:py-10">
-      <nav aria-label="Breadcrumb" className="mb-4 text-[12.5px] text-ink-muted">
+    <div className="shell py-6 md:py-7">
+      <nav aria-label="Breadcrumb" className="mb-3 text-[12.5px] text-ink-muted">
         <Link href={"/"} className="transition-colors hover:text-accent">
           {t.navItems[0]}
         </Link>
@@ -81,26 +84,31 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         <span className="font-semibold text-ink-body">{pageTitle}</span>
       </nav>
 
-      <header className="mb-6 border-b border-line pb-6 md:mb-7 md:pb-7">
-        <p className="mb-2 text-[11px] font-black tracking-[1.4px] text-accent uppercase">
-          {siteSettings.companyName}
-        </p>
-        <h1 className="max-w-[900px] text-[27px] leading-tight font-black md:text-[36px]">
-          {pageTitle}
-        </h1>
+      {/* One compact row: the product grid is the point of this page, so the
+          heading and subcategory shortcuts share a line instead of stacking
+          into a hero that pushes the first products below the fold. */}
+      <header className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:flex-wrap md:items-center md:gap-x-6">
+        <h1 className="text-[22px] leading-tight font-black md:text-[26px]">{pageTitle}</h1>
+        <CategoryRail categories={categoryRail} />
       </header>
-
-      <CategoryRail categories={categoryRail} />
 
       <ProductBrowser
         query={query}
         categories={categories}
         facets={facets}
         total={listing.total}
-        totalPages={listing.totalPages}
       >
         {listing.products.length > 0 ? (
-          <ProductGrid products={listing.products} t={t} />
+          <InfiniteProductGrid
+            // A new filter, sort or start page is a new list: remount, drop the batches.
+            key={toQueryString(query)}
+            query={query}
+            listKey={listKey}
+            initialSlugs={listing.products.map((product) => product.slug)}
+            totalPages={listing.totalPages}
+          >
+            <ProductGridItems products={listing.products} t={t} />
+          </InfiniteProductGrid>
         ) : (
           <div className="rounded-2xl border border-dashed border-line-strong px-6 py-16 text-center">
             <p className="mb-2 text-base font-bold">{t.listEmptyTitle}</p>
