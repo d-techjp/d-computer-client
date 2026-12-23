@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { CheckoutOrder } from "@/features/cart/api/cart.schema";
 import { useUiStore } from "@/features/layout/store/ui.store";
 import { useI18n } from "@/i18n/i18n-provider";
-import { toApiError } from "@/lib/api/errors";
+import { shopErrorMessage } from "@/lib/api/shop-error-message";
 import { formatPrice } from "@/lib/format/currency";
 
 import { cancelMyOrder, getMyOrder } from "../api/account.repository";
@@ -57,7 +57,7 @@ export function OrderDetailPanel({ orderId }: { orderId: string }) {
       setOrder(await cancelMyOrder(order.id));
       showToast(t.account.orderCancelled);
     } catch (cause) {
-      showToast(toApiError(cause).message || t.account.loadError, "error");
+      showToast(shopErrorMessage(cause, t.account.loadError), "error");
     } finally {
       setCancelling(false);
     }

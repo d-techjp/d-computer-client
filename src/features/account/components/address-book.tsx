@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useUiStore } from "@/features/layout/store/ui.store";
 import { useI18n } from "@/i18n/i18n-provider";
-import { toApiError } from "@/lib/api/errors";
+import { shopErrorMessage } from "@/lib/api/shop-error-message";
 import { cn } from "@/lib/utils/cn";
 
 import {
@@ -49,7 +49,7 @@ export function AddressBook() {
       if (success) showToast(success);
       return true;
     } catch (cause) {
-      showToast(toApiError(cause).message || t.account.loadError, "error");
+      showToast(shopErrorMessage(cause, t.account.loadError), "error");
       return false;
     } finally {
       setBusy(false);

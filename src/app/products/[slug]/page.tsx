@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JsonLd } from "@/components/seo/json-ld";
+import { categoryHref } from "@/features/products/filters";
 import { ProductDetail } from "@/features/products/components/product-detail";
 import { shopPhones } from "@/features/layout/lib/shop-phones";
 import { findFacebookLink } from "@/features/layout/lib/social-links";
-import { productImage, specRows } from "@/features/products/types";
+import { breadcrumbJsonLd, productJsonLd } from "@/features/products/lib/product-json-ld";
+import { specRows } from "@/features/products/types";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getProduct, getProductDescription } from "@/server/services/product.service";
 import { getSiteSettings } from "@/server/services/site-settings.service";
@@ -33,7 +36,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title: product.name,
       description,
-      images: [{ url: productImage(product) }],
+      // No thumbnail: fall back to the site-wide share image rather than a 4.7 MB placeholder.
+      images: [{ url: product.thumbnail ?? "/opengraph-image.png" }],
       type: "website",
     },
   };
@@ -59,6 +63,17 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <div className="bg-white">
+      <JsonLd data={productJsonLd(product)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: t.navItems[0], path: "/" },
+          { name: t.listTitle, path: "/products" },
+          ...(product.category
+            ? [{ name: product.category.name, path: categoryHref(product.category.slug) }]
+            : []),
+          { name: product.name, path: `/products/${product.slug}` },
+        ])}
+      />
       <div className="shell py-8 md:py-10">
         <Link
           href={`/products`}

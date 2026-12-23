@@ -1,9 +1,12 @@
+import shopErrors from "./ja-errors";
+
 /**
  * The reference dictionary. Its inferred shape *is* the `Dictionary` type, so
  * every other locale is checked against it. Deliberately not `as const`:
  * literal types here would force translations to repeat the Japanese strings.
  */
 const ja = {
+  shopErrors,
   topbarItems: [
     "全国配送対応・最短翌日お届け",
     "安心の動作確認・丁寧な梱包",
@@ -169,6 +172,8 @@ const ja = {
   checkoutPaymentFailedTitle: "お支払いが完了していません",
   checkoutPaymentFailedDesc: "ご注文は未払い、または有効期限が切れました。カートの内容は残っていますので、もう一度お試しください。",
   checkoutPaymentRefundedDesc: "申し訳ございません。お支払い中に商品が在庫切れとなったため、ご注文をキャンセルし、全額を自動で返金いたしました。",
+  checkoutPaymentDelayedTitle: "お支払いの確認に時間がかかっています",
+  checkoutPaymentDelayedDesc: "お支払いが完了している場合は、確認でき次第メールでお知らせします。再度お支払いいただく必要はありません。しばらく経ってもメールが届かない場合は、下記の注文番号を添えてお問い合わせください。",
   checkoutPaymentCheckError: "お支払い状況を確認できませんでした。ページを再読み込みしてください。",
   checkoutBackToCheckout: "お支払いに戻る",
   checkoutBlockingIssues: "購入できない商品があります。カートに戻って内容を確認してください。",

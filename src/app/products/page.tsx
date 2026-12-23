@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { JsonLd } from "@/components/seo/json-ld";
 import { ProductBrowser } from "@/features/products/components/product-browser";
 import { CategoryRail } from "@/features/products/components/category-rail";
 import { InfiniteProductGrid } from "@/features/products/components/infinite-product-grid";
 import { ProductGridItems } from "@/features/products/components/product-grid";
 import {
-  DEFAULT_SORT,
-  activeFilterCount,
+  categoryHref,
   parseProductQuery,
   toQueryString,
   withPage,
   type RawSearchParams,
 } from "@/features/products/filters";
+import { breadcrumbJsonLd } from "@/features/products/lib/product-json-ld";
+import { listingSeo } from "@/features/products/seo";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { listCategories } from "@/server/services/catalog.service";
 import { getProductFacets, listProductPage } from "@/server/services/product.service";
@@ -28,21 +30,17 @@ type PageProps = {
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const rawSearchParams = await searchParams;
 
-  const t = await getDictionary();
   const query = parseProductQuery(rawSearchParams);
-
-  // Every filter combination is a distinct URL over the same catalogue. The
-  // unfiltered listing is the page worth indexing; the permutations point their
-  // canonical at it and stay out of the index, which is the standard way to
-  // avoid drowning a site in near-duplicate result pages.
-  const isFiltered =
-    activeFilterCount(query) > 0 || query.sort !== DEFAULT_SORT || query.q !== "" || query.page > 1;
+  const [t, categories] = await Promise.all([getDictionary(), listCategories()]);
+  const category = categories.find((item) => item.slug === query.category) ?? null;
+  // See `listingSeo`: category landing pages are indexed, filter permutations are not.
+  const { canonical, indexable } = listingSeo(query);
 
   return {
-    title: t.listTitle,
-    description: t.listDesc,
-    alternates: { canonical: `/products` },
-    ...(isFiltered ? { robots: { index: false, follow: true } } : {}),
+    title: category?.name ?? t.listTitle,
+    description: category?.description || t.listDesc,
+    alternates: { canonical },
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -74,6 +72,15 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   return (
     <div className="shell py-6 md:py-7">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: t.navItems[0], path: "/" },
+          { name: t.listTitle, path: "/products" },
+          ...(selectedCategory
+            ? [{ name: selectedCategory.name, path: categoryHref(selectedCategory.slug) }]
+            : []),
+        ])}
+      />
       <nav aria-label="Breadcrumb" className="mb-3 text-[12.5px] text-ink-muted">
         <Link href={"/"} className="transition-colors hover:text-accent">
           {t.navItems[0]}

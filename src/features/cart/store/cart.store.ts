@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 
 import { toApiError } from "@/lib/api/errors";
+import { shopErrorMessage } from "@/lib/api/shop-error-message";
 import { defaultVariant, type Product, type ProductVariant } from "@/features/products/types";
 
 import {
@@ -83,7 +84,7 @@ export const useCartStore = create<CartStore>()(
           }));
           return cart.id;
         } catch (cause) {
-          set({ requestStatus: "idle", error: toApiError(cause).message });
+          set({ requestStatus: "idle", error: shopErrorMessage(cause) });
           return null;
         } finally {
           createPromise = null;
@@ -110,7 +111,7 @@ export const useCartStore = create<CartStore>()(
             if (error.status === 403 || error.status === 404) {
               set({ ...INITIAL_STATE });
             } else {
-              set({ requestStatus: "idle", error: error.message });
+              set({ requestStatus: "idle", error: shopErrorMessage(cause) });
             }
             return null;
           } finally {
@@ -332,7 +333,7 @@ async function recoverMutationFailure(
   const error = toApiError(cause);
 
   if (error.status === 403) {
-    set({ ...INITIAL_STATE, error: error.message });
+    set({ ...INITIAL_STATE, error: shopErrorMessage(cause) });
     return;
   }
 
@@ -341,18 +342,18 @@ async function recoverMutationFailure(
       // A mutation 404 may mean either the cart/item or the variant is gone.
       // Refresh distinguishes those cases without throwing away a valid cart.
       const cart = await getCart(cartId);
-      set({ cart, requestStatus: "idle", error: error.message });
+      set({ cart, requestStatus: "idle", error: shopErrorMessage(cause) });
       return;
     } catch (refreshCause) {
       const refreshError = toApiError(refreshCause);
       if (refreshError.status === 403 || refreshError.status === 404) {
-        set({ ...INITIAL_STATE, error: error.message });
+        set({ ...INITIAL_STATE, error: shopErrorMessage(cause) });
         return;
       }
     }
   }
 
-  set({ requestStatus: "idle", error: error.message });
+  set({ requestStatus: "idle", error: shopErrorMessage(cause) });
 }
 
 export const useCart = () => useCartStore((state) => state.cart);

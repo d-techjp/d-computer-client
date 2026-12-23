@@ -32,6 +32,7 @@ import type {
 } from "@/features/cart/api/cart.schema";
 import { useI18n } from "@/i18n/i18n-provider";
 import { toApiError } from "@/lib/api/errors";
+import { shopErrorMessage } from "@/lib/api/shop-error-message";
 import { formatPrice } from "@/lib/format/currency";
 import { cn } from "@/lib/utils/cn";
 
@@ -201,7 +202,7 @@ export function CheckoutFlow({ paymentCancelled = false }: { paymentCancelled?: 
     } catch (cause) {
       const apiError = toApiError(cause);
       if (apiError.status === 403 || apiError.status === 404) discard();
-      setError(apiError.message || t.checkoutPreviewError);
+      setError(shopErrorMessage(cause, t.checkoutPreviewError));
     } finally {
       setPreviewing(false);
     }
@@ -241,7 +242,7 @@ export function CheckoutFlow({ paymentCancelled = false }: { paymentCancelled?: 
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (cause) {
       const apiError = toApiError(cause);
-      setError(apiError.message || t.checkoutOrderError);
+      setError(shopErrorMessage(cause, t.checkoutOrderError));
 
       if (apiError.status === 400) {
         await refresh();
