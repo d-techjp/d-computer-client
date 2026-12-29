@@ -17,7 +17,7 @@ const EMPTY_FORM = { fullName: "", email: "", password: "", phone: "" };
 
 export function RegisterForm({ next }: { next: string | null }) {
   const { t } = useI18n();
-  const { turnstile, pending, error, run, canSubmit } = useAuthSubmit(next);
+  const { turnstile, pending, error, run, runWithoutCaptcha, canSubmit } = useAuthSubmit(next);
   const [form, setForm] = useState(EMPTY_FORM);
   useRedirectIfSignedIn(next);
 
@@ -45,7 +45,7 @@ export function RegisterForm({ next }: { next: string | null }) {
     <>
       <AuthSocial
         onCredential={(idToken) =>
-          void run("google", (captchaToken) => loginWithGoogle({ idToken, captchaToken }))
+          void runWithoutCaptcha("google", () => loginWithGoogle({ idToken }))
         }
       />
 

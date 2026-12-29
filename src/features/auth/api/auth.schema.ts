@@ -21,9 +21,9 @@ export const registerRequestSchema = z.object({
   captchaToken,
 });
 
+/** No captcha: a verified Google ID token already proves a real Google sign-in. */
 export const googleLoginRequestSchema = z.object({
   idToken: z.string().min(20).max(4096),
-  captchaToken,
 });
 
 /** What the backend's /auth/{login,register,google} return. Never forwarded to the browser. */

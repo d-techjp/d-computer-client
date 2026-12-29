@@ -15,7 +15,8 @@ type Flow = "login" | "register" | "google";
 
 /**
  * Everything the login and register forms share: one request at a time, a
- * fresh captcha token per attempt, mapped error copy, and the redirect.
+ * fresh captcha token per password attempt, mapped error copy, and the redirect.
+ * Google sign-in skips the captcha — the ID token is verified server-side.
  *
  * `inFlight` is a ref, not just the `pending` state: two clicks in the same
  * frame both see the stale `pending === false`, but only one passes the ref.
@@ -31,19 +32,13 @@ export function useAuthSubmit(next: string | null) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (flow: Flow, request: (captchaToken: string) => Promise<SessionUser>) => {
+  const runWithoutCaptcha = async (flow: Flow, request: () => Promise<SessionUser>) => {
     if (inFlight.current) return;
-    const captchaToken = turnstile.consume();
-    if (!captchaToken) {
-      setError(t.authCaptchaPending);
-      return;
-    }
-
     inFlight.current = true;
     setPending(true);
     setError(null);
     try {
-      const user = await request(captchaToken);
+      const user = await request();
       setUser(user);
       showToast(t.authWelcome.replace("{name}", user.fullName));
       // `pending` stays on: the page is about to change and the form must not
@@ -56,11 +51,26 @@ export function useAuthSubmit(next: string | null) {
     }
   };
 
+  const run = async (
+    flow: Exclude<Flow, "google">,
+    request: (captchaToken: string) => Promise<SessionUser>,
+  ) => {
+    // Checked before `consume()` so a click while busy does not burn a token.
+    if (inFlight.current) return;
+    const captchaToken = turnstile.consume();
+    if (!captchaToken) {
+      setError(t.authCaptchaPending);
+      return;
+    }
+    await runWithoutCaptcha(flow, () => request(captchaToken));
+  };
+
   return {
     turnstile,
     pending,
     error,
     run,
+    runWithoutCaptcha,
     canSubmit: !pending && Boolean(turnstile.token),
   };
 }

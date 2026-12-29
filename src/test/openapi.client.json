@@ -2651,17 +2651,12 @@
       "GoogleLoginDto": {
         "type": "object",
         "properties": {
-          "captchaToken": {
-            "type": "string",
-            "description": "Token Cloudflare Turnstile, chỉ dùng được một lần"
-          },
           "idToken": {
             "type": "string",
             "description": "ID token (credential) do Google Identity Services trả về"
           }
         },
         "required": [
-          "captchaToken",
           "idToken"
         ]
       },

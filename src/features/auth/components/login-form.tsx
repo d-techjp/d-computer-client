@@ -14,7 +14,7 @@ import { AuthField } from "./auth-field";
 
 export function LoginForm({ next }: { next: string | null }) {
   const { t } = useI18n();
-  const { turnstile, pending, error, run, canSubmit } = useAuthSubmit(next);
+  const { turnstile, pending, error, run, runWithoutCaptcha, canSubmit } = useAuthSubmit(next);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   useRedirectIfSignedIn(next);
@@ -30,7 +30,7 @@ export function LoginForm({ next }: { next: string | null }) {
     <>
       <AuthSocial
         onCredential={(idToken) =>
-          void run("google", (captchaToken) => loginWithGoogle({ idToken, captchaToken }))
+          void runWithoutCaptcha("google", () => loginWithGoogle({ idToken }))
         }
       />
 
