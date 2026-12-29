@@ -8,6 +8,10 @@ import { CheckIcon } from "@/components/ui/icons";
 import { getStripeSessionStatus } from "@/features/cart/api/cart.repository";
 import type { StripeSessionStatus } from "@/features/cart/api/cart.schema";
 import { useCartActions } from "@/features/cart/store/cart.store";
+import {
+  classifyStripeSession,
+  type StripeSessionOutcome,
+} from "@/features/checkout/lib/stripe-session-result";
 import { useI18n } from "@/i18n/i18n-provider";
 import { formatPrice } from "@/lib/format/currency";
 
@@ -17,19 +21,8 @@ const MAX_POLLS = 10;
 
 type ResultState =
   | { kind: "loading" }
-  | { kind: "paid" | "refunded" | "failed" | "pending" | "delayed"; session: StripeSessionStatus }
+  | { kind: StripeSessionOutcome | "delayed"; session: StripeSessionStatus }
   | { kind: "error" };
-
-function classify(
-  session: StripeSessionStatus,
-): Exclude<ResultState["kind"], "loading" | "error" | "delayed"> {
-  if (session.paymentStatus === "refunded") return "refunded";
-  // Paid but cancelled = went out of stock mid-payment; the refund is on its way.
-  if (session.status === "cancelled") return session.paymentStatus === "paid" ? "refunded" : "failed";
-  if (session.paymentStatus === "paid") return "paid";
-  if (session.paymentStatus === "failed") return "failed";
-  return "pending";
-}
 
 export function StripePaymentResult({ sessionId }: { sessionId: string | null }) {
   const { t } = useI18n();
@@ -49,7 +42,7 @@ export function StripePaymentResult({ sessionId }: { sessionId: string | null })
         const session = await getStripeSessionStatus(sessionId);
         if (cancelled) return;
 
-        const kind = classify(session);
+        const kind = classifyStripeSession(session);
         // The backend closed the cart when the payment settled; drop the
         // local reference so the header badge and cart page start fresh.
         if (kind === "paid") discard();

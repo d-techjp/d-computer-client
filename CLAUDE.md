@@ -10,7 +10,9 @@ Data comes from the NestJS backend `../d-computer-service`. The admin back-offic
 
 ```bash
 npm run dev        # :3000
-npm run lint && npx tsc --noEmit && npm run build   # run before reporting done
+npm run lint && npx tsc --noEmit && npm test && npm run build   # run before reporting done
+npm test           # vitest, `src/**/*.test.ts` (logic only, no browser)
+npm run sync:openapi   # refresh src/test/openapi.client.json from ../d-computer-service
 ```
 
 `.env.local`: `API_BASE_URL=http://localhost:3030/api/v1` (server-side only). The current API contract
